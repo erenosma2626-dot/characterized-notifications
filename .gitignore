@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# macOS
+.DS_Store
+
+# Bildirim dökümleri ve kopyalanan veritabanları (gerçek mesajlar içerir)
+dumps/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+notifications*.json
+notifications*.csv
+
+# Üretilen sesler
+outputs/
+*.wav
+*.mp3
+*.m4a
+
+# Model ağırlıkları ve önbellek
+models/
+*.safetensors
+*.bin
+*.onnx
+*.gguf
+*.pt
+*.pth
+
+# Karakter referans sesleri (izinli ses kayıtları)
+voices/
