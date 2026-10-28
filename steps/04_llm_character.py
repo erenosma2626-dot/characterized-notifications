@@ -83,12 +83,26 @@ def load_api_key():
     if os.environ.get("ANTHROPIC_API_KEY"):
         return
     env = os.path.join(REPO, ".env")
-    if os.path.exists(env):
-        for line in open(env):
-            if line.strip().startswith("ANTHROPIC_API_KEY="):
-                os.environ["ANTHROPIC_API_KEY"] = line.split("=", 1)[1].strip().strip('"').strip("'")
-                return
-    sys.exit("❌ ANTHROPIC_API_KEY yok. Repo köküne .env dosyası koy:  ANTHROPIC_API_KEY=sk-ant-...")
+    if not os.path.exists(env):
+        sys.exit(f"❌ .env dosyası bulunamadı: {env}")
+    # utf-8-sig: bazı editörlerin dosya başına koyduğu görünmez BOM karakterini yutar
+    with open(env, encoding="utf-8-sig") as f:
+        lines = f.read().splitlines()
+    for line in lines:
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        if "=" not in line:
+            continue
+        key, value = (p.strip() for p in line.split("=", 1))  # "KEY = değer" de olur
+        if key == "ANTHROPIC_API_KEY" and value:
+            os.environ["ANTHROPIC_API_KEY"] = value.strip('"').strip("'")
+            return
+    # Anahtarı ekrana basmadan neyin yanlış olduğunu göster
+    print(f"❌ .env bulundu ({os.path.getsize(env)} bayt, {len(lines)} satır) ama içinde ANTHROPIC_API_KEY yok.")
+    for i, line in enumerate(lines, 1):
+        print(f"   satır {i}: {line.split('=', 1)[0][:40]!r}{' = <gizli>' if '=' in line else ''}")
+    sys.exit("   Beklenen satır:  ANTHROPIC_API_KEY=sk-ant-...")
 
 
 def describe(n):
