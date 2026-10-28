@@ -122,7 +122,12 @@ def main():
         if code == 0:
             summary.append((name, f"✅ {took:.0f} sn"))
         else:
-            summary.append((name, f"❌ çalıştırma hatası → {os.path.relpath(log, REPO)}"))
+            # Hata olunca log'un son satırlarını doğrudan ekrana bas
+            print(f"   ❌ çıkış kodu {code}. Log'un sonu:")
+            with open(log) as f:
+                for line in f.readlines()[-12:]:
+                    print("   | " + line.rstrip())
+            summary.append((name, f"❌ çalıştırma hatası (kod {code}) → {os.path.relpath(log, REPO)}"))
 
     print("\n=== Özet ===")
     for name, status in summary:
