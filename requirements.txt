@@ -1,0 +1,2 @@
+# Adım 2: Türkçe TTS
+pocket-tts-turkish==0.1.0

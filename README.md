@@ -21,7 +21,7 @@ Ticari değil; sadece kendi Mac'imde (M4, 16 GB) çalışması hedefleniyor.
 | # | Adım | Script | Durum |
 |---|------|--------|-------|
 | 1 | Bildirim veritabanını okuma (geç/kal kapısı) | `steps/01_notif_test.py` | ✅ Geçti (28.10.2026) |
-| 2 | Türkçe TTS'i yerelde çalıştırıp AirPods'tan duymak | — | ⏳ Sırada |
+| 2 | Türkçe TTS'i yerelde çalıştırıp AirPods'tan duymak | `steps/02_tts_test.py` | ⏳ Test ediliyor |
 | 3 | Tek karakterin LLM yorumu (önce API, sonra yerel) | — | |
 | 4 | Ciddiyet sınıflandırma + olgusal alanları koruma | — | |
 | 5 | 3–4 karakter + kişiye göre karakter ataması | — | |
@@ -40,11 +40,22 @@ Veritabanının yeri (macOS Sequoia ve sonrası):
 
 Scriptler veritabanını doğrudan açmaz; önce geçici bir kopyasını alır (`-wal` ve `-shm` yan dosyalarıyla birlikte), orijinale dokunmaz.
 
-### Çalıştırma
+### Sanal ortam (bir kerelik)
 
 ```
 cd characterized-notifications
-python3 steps/01_notif_test.py
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Her yeni Terminal'de önce `source .venv/bin/activate`.
+
+### Çalıştırma
+
+```
+python steps/01_notif_test.py   # bildirim veritabanı
+python steps/02_tts_test.py     # TTS + AirPods
 ```
 
 ## Gizlilik
