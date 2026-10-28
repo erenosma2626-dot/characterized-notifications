@@ -1,2 +1,9 @@
-# Adım 2: Türkçe TTS
+# Adım 2: Türkçe TTS (ilk deneme; Adım 2b'de elendi)
 pocket-tts-turkish==0.1.0
+
+# Adım 2b'nin kazananı: Türkçe TTS
+ema-lightning==1.1.2
+soundfile
+
+# Adım 3: LLM (Claude Haiku 5.5)
+anthropic>=2.3.0

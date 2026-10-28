@@ -23,7 +23,7 @@ Ticari değil; sadece kendi Mac'imde (M4, 16 GB) çalışması hedefleniyor.
 | 1 | Bildirim veritabanını okuma (geç/kal kapısı) | `steps/01_notif_test.py` | ✅ Geçti (28.10.2026) |
 | 2 | Türkçe TTS'i yerelde çalıştırıp AirPods'tan duymak | `steps/02_tts_test.py` | ✅ Çalıştı; Pocket yeterince doğal bulunmadı |
 | 2b | TTS kıyaslaması: 6 model, ölçüm + kör dinleme | `steps/03_tts_compare/` | ✅ **EMA Lightning seçildi** (28.10.2026) |
-| 3 | Tek karakterin LLM yorumu (önce API, sonra yerel) | — | ⏳ Sırada |
+| 3 | Tek karakterin LLM yorumu (Claude Haiku 5.5) | `steps/04_llm_character.py` | ⏳ Test ediliyor |
 | 4 | Ciddiyet sınıflandırma + olgusal alanları koruma | — | |
 | 5 | 3–4 karakter + kişiye göre karakter ataması | — | |
 
@@ -72,6 +72,15 @@ Her yeni Terminal'de önce `source .venv/bin/activate`.
 ```
 python steps/01_notif_test.py   # bildirim veritabanı
 python steps/02_tts_test.py     # TTS + AirPods
+python steps/04_llm_character.py              # Adım 3: örnek bildirimler → Makara → EMA → AirPods
+python steps/04_llm_character.py --no-voice   # sadece metin
+python steps/04_llm_character.py --real 5     # son 5 GERÇEK bildirim (içerikleri Anthropic'e gider)
+```
+
+Adım 3 için repo köküne `.env` dosyası (repoya girmez):
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
 ```
 
 ### TTS kıyaslaması (Adım 2b)
