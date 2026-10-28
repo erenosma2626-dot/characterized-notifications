@@ -22,7 +22,7 @@ Ticari değil; sadece kendi Mac'imde (M4, 16 GB) çalışması hedefleniyor.
 |---|------|--------|-------|
 | 1 | Bildirim veritabanını okuma (geç/kal kapısı) | `steps/01_notif_test.py` | ✅ Geçti (28.10.2026) |
 | 2 | Türkçe TTS'i yerelde çalıştırıp AirPods'tan duymak | `steps/02_tts_test.py` | ✅ Çalıştı; Pocket yeterince doğal bulunmadı |
-| 2b | TTS kıyaslaması: 5 model, ölçüm + kör dinleme | `steps/03_tts_compare/` | ⏳ Sırada |
+| 2b | TTS kıyaslaması: 7 model, ölçüm + kör dinleme | `steps/03_tts_compare/` | ⏳ Sırada |
 | 3 | Tek karakterin LLM yorumu (önce API, sonra yerel) | — | |
 | 4 | Ciddiyet sınıflandırma + olgusal alanları koruma | — | |
 | 5 | 3–4 karakter + kişiye göre karakter ataması | — | |
@@ -64,12 +64,12 @@ python steps/02_tts_test.py     # TTS + AirPods
 Her model kendi sanal ortamına (`.venvs/`) kurulur; Adım 2'nin `.venv`'i aktif olmasın (`deactivate`).
 
 ```
-python3 steps/03_tts_compare/run_compare.py                  # 5 modelin hepsi
+python3 steps/03_tts_compare/run_compare.py                  # 7 modelin hepsi
 python3 steps/03_tts_compare/run_compare.py pocket qwen_tiny # sadece seçilenler
 python3 steps/03_tts_compare/blind_test.py                   # kör dinleme + sonuç tablosu
 ```
 
-Modeller: `pocket`, `qwen_tiny`, `freya`, `ahenk_cep`, `qwen_06` (referans, yavaş). Hata veren model atlanır; ayrıntı `outputs/03/<model>/log.txt`'de.
+Modeller: `pocket`, `qwen_tiny`, `freya`, `antalia_mini`, `ema`, `ahenk_cep`, `qwen_06` (referans, yavaş). `ema` ve `ahenk_cep` Python 3.11+ ister. Hata veren model atlanır; ayrıntı `outputs/03/<model>/log.txt`'de.
 
 ## Gizlilik
 

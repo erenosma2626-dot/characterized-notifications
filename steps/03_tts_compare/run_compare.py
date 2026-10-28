@@ -34,12 +34,18 @@ MODELS = {
     "pocket": ("pocket", ["pocket-tts-turkish==0.1.0", "soundfile"], "pocket.py", []),
     "qwen_tiny": ("qwen", ["qwen-tts==0.1.1", "soundfile", "huggingface_hub"], "qwen.py", ["tiny"]),
     "freya": ("freya", ["-r", os.path.join(SRC, "FreyaTTS", "requirements.txt")], "freya.py", []),
-    "ahenk_cep": ("ahenk", ["torch", "ema-lightning==1.1.2",
+    "antalia_mini": ("antalia", ["antalia-mini==1.0.1", "huggingface_hub"], "antalia_mini.py", []),
+    "ema": ("ema", ["ema-lightning==1.1.2", "soundfile"], "ema.py", []),
+    "ahenk_cep": ("ahenk",["torch", "ema-lightning==1.1.2",
                             "git+https://github.com/ozguradmin/ahenk-turkish-tts",
                             "soundfile", "huggingface_hub"], "ahenk_cep.py", []),
     # Referans: en doğal olması beklenen ama yavaş model. En sona koyduk.
     "qwen_06": ("qwen", ["qwen-tts==0.1.1", "soundfile", "huggingface_hub"], "qwen.py", ["06"]),
 }
+
+
+# ema-lightning paketi Python 3.11+ istiyor (Ahenk Cep de onu kullanıyor)
+NEEDS_PY311 = {"ema", "ahenk_cep"}
 
 
 def sh(cmd, log):
@@ -100,6 +106,9 @@ def main():
         print(f"\n=== {name} ===")
         t0 = time.perf_counter()
 
+        if name in NEEDS_PY311 and sys.version_info < (3, 11):
+            summary.append((name, f"❌ Python 3.11+ gerekiyor (sende {sys.version.split()[0]})"))
+            continue
         if name == "freya" and not ensure_freya_src(log):
             summary.append((name, "❌ kaynak indirilemedi"))
             continue
