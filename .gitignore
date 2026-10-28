@@ -34,3 +34,7 @@ models/
 
 # Karakter referans sesleri (izinli ses kayıtları)
 voices/
+
+# Adım 3: model başına sanal ortamlar ve indirilen kaynak kodlar
+.venvs/
+.tts_src/
