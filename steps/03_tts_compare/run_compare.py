@@ -34,11 +34,11 @@ MODELS = {
     "pocket": ("pocket", ["pocket-tts-turkish==0.1.0", "soundfile"], "pocket.py", []),
     "qwen_tiny": ("qwen", ["qwen-tts==0.1.1", "soundfile", "huggingface_hub"], "qwen.py", ["tiny"]),
     "freya": ("freya", ["-r", os.path.join(SRC, "FreyaTTS", "requirements.txt")], "freya.py", []),
-    "antalia_mini": ("antalia", ["antalia-mini==1.0.1", "huggingface_hub"], "antalia_mini.py", []),
+    "antalia_mini": ("antalia", ["antalia-mini==1.0.1", "huggingface_hub"], "antalia.py", []),
     "ema": ("ema", ["ema-lightning==1.1.2", "soundfile"], "ema.py", []),
     "ahenk_cep": ("ahenk",["torch", "ema-lightning==1.1.2",
                             "git+https://github.com/ozguradmin/ahenk-turkish-tts",
-                            "soundfile", "huggingface_hub"], "ahenk_cep.py", []),
+                            "soundfile", "huggingface_hub"], "ahenk.py", []),
     # Referans: en doğal olması beklenen ama yavaş model. En sona koyduk.
     "qwen_06": ("qwen", ["qwen-tts==0.1.1", "soundfile", "huggingface_hub"], "qwen.py", ["06"]),
 }
