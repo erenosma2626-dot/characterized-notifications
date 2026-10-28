@@ -9,7 +9,7 @@ venv/
 .DS_Store
 
 # Bildirim dökümleri ve kopyalanan veritabanları (gerçek mesajlar içerir)
-dumps/
+/dumps/
 *.db
 *.db-wal
 *.db-shm
@@ -18,13 +18,13 @@ notifications*.json
 notifications*.csv
 
 # Üretilen sesler
-outputs/
+/outputs/
 *.wav
 *.mp3
 *.m4a
 
 # Model ağırlıkları ve önbellek
-models/
+/models/
 *.safetensors
 *.bin
 *.onnx
@@ -33,7 +33,7 @@ models/
 *.pth
 
 # Karakter referans sesleri (izinli ses kayıtları)
-voices/
+/voices/
 
 # Adım 3: model başına sanal ortamlar ve indirilen kaynak kodlar
 .venvs/
