@@ -22,10 +22,25 @@ Ticari değil; sadece kendi Mac'imde (M4, 16 GB) çalışması hedefleniyor.
 |---|------|--------|-------|
 | 1 | Bildirim veritabanını okuma (geç/kal kapısı) | `steps/01_notif_test.py` | ✅ Geçti (28.10.2026) |
 | 2 | Türkçe TTS'i yerelde çalıştırıp AirPods'tan duymak | `steps/02_tts_test.py` | ✅ Çalıştı; Pocket yeterince doğal bulunmadı |
-| 2b | TTS kıyaslaması: 7 model, ölçüm + kör dinleme | `steps/03_tts_compare/` | ⏳ Sırada |
-| 3 | Tek karakterin LLM yorumu (önce API, sonra yerel) | — | |
+| 2b | TTS kıyaslaması: 6 model, ölçüm + kör dinleme | `steps/03_tts_compare/` | ✅ **EMA Lightning seçildi** (28.10.2026) |
+| 3 | Tek karakterin LLM yorumu (önce API, sonra yerel) | — | ⏳ Sırada |
 | 4 | Ciddiyet sınıflandırma + olgusal alanları koruma | — | |
 | 5 | 3–4 karakter + kişiye göre karakter ataması | — | |
+
+## TTS kararı
+
+İki kör dinleme turu (M4, 16 GB, CPU), 1–5 doğallık puanı:
+
+| Model | Doğallık | 5 sn cümle üretimi | RAM tepe | Durum |
+|---|---|---|---|---|
+| **EMA Lightning** | **4.25** | 0.2 sn | 1260 MB | ✅ Seçildi |
+| Antalia-2 Mini | 3.25 | 0.2 sn | 437 MB | Yedek / ikinci (erkek) ses adayı |
+| Ahenk Cep | 2.75 | 0.2 sn | 386 MB | Duygu stilleri doğallığı düşürüyor |
+| Pocket TTS TR | 2.75 | 0.6 sn | 1139 MB | Elendi |
+| Qwen3 TTS Tiny TR | 1.50 | 3.6 sn | 3742 MB | Elendi |
+| FreyaTTS-small | 1.00 | 2.4 sn | 2744 MB | Elendi |
+
+Sonuç: Duygu TTS'ten değil, LLM'in yazdığı metinden + konuşma hızından verilecek. Karakterler için ikinci ses gerekirse Antalia-2 Mini.
 
 ## Kurulum
 
