@@ -24,9 +24,17 @@ Uygulama her yeniden derlendiğinde imzası değişir; macOS izni unutursa liste
 
 ```
 Bildirim DB'si → İzleyici → Filtre ─┬─ kod / banka / şifre ──────→ Şablon ──┬→ EMA Lightning → yalnızca AirPods
-                                    └─ diğerleri → Haiku → Doğrulayıcı ─────┘
-                                       (izin verdiysen)     (tutmazsa şablon)
+                                    └─ diğerleri → Seçtiğin yazıcı → Doğrulayıcı ─┘
+                                                   (tutmazsa şablon)
 ```
+
+Cümleleri kimin kuracağını ayarlardan seçersin:
+
+| Yazıcı | Ücret | Mesajın nereye gider |
+|---|---|---|
+| Hazır kalıplar (varsayılan) | Bedava | Mac'inde kalır |
+| Apple'ın yerel modeli (macOS 26+) | Bedava | Mac'inde kalır |
+| Claude Haiku | API ücreti | Anthropic |
 
 | Klasör | İçerik |
 |---|---|
@@ -50,4 +58,10 @@ Haiku'yu uydurma mesajlarla denemek için repo köküne `.env` (`ANTHROPIC_API_K
 
 ```bash
 ./scripts/eval_llm.sh --every 4
+```
+
+Apple'ın modeli için anahtar gerekmez:
+
+```bash
+app/.build/release/cn-cli eval --engine apple --golden evals/golden/notifications.jsonl --every 4
 ```

@@ -185,7 +185,11 @@ private func note(_ body: String, sender: String? = "Elif", group: String? = nil
     }
     @Test func ayarlarEksikAlanlaAcilir() throws {
         let s = try JSONDecoder().decode(CNSettings.self, from: Data(#"{"characterId":"spiker"}"#.utf8))
-        #expect(s.characterId == "spiker" && s.allowedApps == base.allowedApps && !s.cloudEnabled)
+        #expect(s.characterId == "spiker" && s.allowedApps == base.allowedApps && s.engine == .templates)
+        let old = try JSONDecoder().decode(CNSettings.self, from: Data(#"{"cloudEnabled":true}"#.utf8))
+        #expect(old.engine == .claude)
+        var new = CNSettings(); new.engine = .apple
+        #expect(try JSONDecoder().decode(CNSettings.self, from: JSONEncoder().encode(new)) == new)
     }
 }
 

@@ -52,7 +52,8 @@ import UserNotifications
     private func start() {
         route = AudioRoute.current()
         monitor = AudioRouteMonitor { [weak self] route in Task { @MainActor in self?.routeChanged(route) } }
-        if settings.cloudEnabled { apiKey = Keychain.read(); hasKey = apiKey != nil }
+        hasKey = UserDefaults.standard.bool(forKey: "hasKey")  // yalnızca "var/yok"; anahtarın kendisi Keychain'de
+        loadKeyIfNeeded()
         Task {
             do {
                 let engine = try await Task.detached(priority: .userInitiated) {
@@ -92,14 +93,31 @@ import UserNotifications
         if new?.isAirPods != true { Task { await speaker?.stop() } }
     }
 
-    private var writer: AnthropicWriter? { settings.cloudEnabled ? apiKey.map { AnthropicWriter(key: $0) } : nil }
+    private var writer: (any LineWriter)? {
+        switch settings.engine {
+        case .templates: nil
+        case .apple: AppleWriter.system()
+        case .claude: apiKey.map { AnthropicWriter(key: $0) }
+        }
+    }
+    var appleAvailability: AppleWriter.Availability { isPreview ? .ready : AppleWriter.availability }
+
+    private func loadKeyIfNeeded() {
+        guard settings.engine == .claude, apiKey == nil else { return }
+        apiKey = Keychain.read()
+        rememberKey()
+    }
+    private func rememberKey() {
+        hasKey = apiKey != nil
+        UserDefaults.standard.set(hasKey, forKey: "hasKey")
+    }
     /// Uygulamanın kendi deneme bildirimi her zaman okunur.
     private var effective: CNSettings { var s = settings; s.allowedApps.insert(Self.bundleId); return s }
 
     private func settingsChanged() {
         guard !isPreview else { return }
         UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: "settings")
-        if settings.cloudEnabled, apiKey == nil { apiKey = Keychain.read(); hasKey = apiKey != nil }
+        loadKeyIfNeeded()
         if settings.paused { Task { await speaker?.stop() } }
         let s = effective, w = writer
         Task { await pipeline?.update(settings: s, writer: w) }
@@ -109,8 +127,8 @@ import UserNotifications
         let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Keychain.write(k) else { return }
         apiKey = k.isEmpty ? nil : k
-        hasKey = !k.isEmpty
-        settings.cloudEnabled = hasKey
+        rememberKey()
+        if hasKey { settings.engine = .claude } else if settings.engine == .claude { settings.engine = .templates }
         settingsChanged()  // anahtar değişti ama ayar aynı kaldıysa da yeni anahtar kullanılsın
     }
 

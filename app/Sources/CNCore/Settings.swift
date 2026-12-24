@@ -2,6 +2,7 @@ import Foundation
 
 public struct CNSettings: Codable, Equatable, Sendable {
     public enum Rule: String, Codable, Sendable, CaseIterable { case always, never }
+    public enum Engine: String, Codable, Sendable, CaseIterable { case templates, apple, claude }
     public enum AdPolicy: String, Codable, Sendable, CaseIterable { case skip, brief }
 
     public var characterId = "makara"
@@ -17,8 +18,10 @@ public struct CNSettings: Codable, Equatable, Sendable {
     public var quietEnd = 8 * 60
     public var paused = false
     public var speed = 1.0
-    /// Bildirimlerin Anthropic API'sine gitmesine kullanıcı açıkça izin vermeden bulut kapalıdır.
-    public var cloudEnabled = false
+    /// Cümleleri kim kurar? Claude, kullanıcı açıkça seçmeden devreye girmez; diğer ikisinde mesaj Mac'ten çıkmaz.
+    public var engine = Engine.templates
+
+    private enum OldKeys: String, CodingKey { case cloudEnabled }
 
     public init() {}
 
@@ -36,7 +39,9 @@ public struct CNSettings: Codable, Equatable, Sendable {
         quietEnd = get(.quietEnd, d.quietEnd)
         paused = get(.paused, d.paused)
         speed = get(.speed, d.speed)
-        cloudEnabled = get(.cloudEnabled, d.cloudEnabled)
+        // İlk sürüm yalnızca "cloudEnabled" yazıyordu
+        let old = (try? decoder.container(keyedBy: OldKeys.self).decodeIfPresent(Bool.self, forKey: .cloudEnabled)) ?? false
+        engine = get(.engine, old ? .claude : d.engine)
     }
 
     public func character(for n: CNNotification) -> CNCharacter {

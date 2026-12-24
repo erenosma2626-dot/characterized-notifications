@@ -69,13 +69,20 @@ case "bench":
     print("20 cümle, \(String(format: "%.1f", seconds)) sn ses | p50 \(Int(ms[10])) ms | p95 \(Int(ms[18])) ms | gerçek zamanın \(String(format: "%.0f", seconds * 1000 / ms.reduce(0, +))) katı")
 
 case "eval":
-    // Gerçek Haiku çağrısı yapar. Anahtar ANTHROPIC_API_KEY ortam değişkeninden gelir ve hiçbir yere yazılmaz.
-    guard let key = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"], let file = option("golden") else { fail("eval --golden dosya.jsonl (ANTHROPIC_API_KEY gerekli)") }
+    // Modeli uydurma mesajlarla dener: `--engine apple` bedava ve yerel; yoksa gerçek Haiku çağrısı yapar (ANTHROPIC_API_KEY ortam değişkeninden).
+    guard let file = option("golden") else { fail("eval --golden dosya.jsonl [--engine apple] [--every 4] [--character makara]") }
     struct Item: Decodable { let id, appId, sender, body, category, sensitive: String; let group: String?; let serious: Bool }
     let items = try String(contentsOfFile: file, encoding: .utf8).split(separator: "\n").map { try JSONDecoder().decode(Item.self, from: Data($0.utf8)) }
         .filter { $0.sensitive == "normal" && $0.category != "medya" }
     let usage = Meter()
-    let writer = AnthropicWriter(key: key, onUsage: { usage.add($0) })
+    let writer: any LineWriter
+    if option("engine") == "apple" {
+        guard let w = AppleWriter.system() else { fail("Apple modeli kullanılamıyor: \(AppleWriter.availability)") }
+        writer = w
+    } else {
+        guard let key = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"] else { fail("ANTHROPIC_API_KEY gerekli") }
+        writer = AnthropicWriter(key: key, onUsage: { usage.add($0) })
+    }
     let step = Int(option("every") ?? "1") ?? 1
     var times: [Double] = [], bad = 0, failed = 0, total = 0
     for c in CNCharacter.all where option("character") == nil || option("character") == c.id {

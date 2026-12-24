@@ -60,16 +60,16 @@ final class Box<T>: @unchecked Sendable {
     @Test func hataliYanittaSablonaDuser() async {
         for reply in [Self.reply("Biri bir şey demiş."), Data("çöp".utf8)] {
             let c = Composer(writer: AnthropicWriter(key: "k", transport: { _ in (reply, 200) }))
-            let r = await c.compose([note("Saat 15.00'te gel")], character: .makara, cloud: true)
+            let r = await c.compose([note("Saat 15.00'te gel")], character: .makara, useWriter: true)
             #expect(r.line.source == .template && r.fallback != nil)
         }
         let down = Composer(writer: AnthropicWriter(key: "k", transport: { _ in throw URLError(.timedOut) }))
-        #expect(await down.compose([note("Selam")], character: .makara, cloud: true).line.source == .template)
+        #expect(await down.compose([note("Selam")], character: .makara, useWriter: true).line.source == .template)
     }
     @Test func izinYoksaBulutKapali() async {
         let calls = Box(0)
         let c = Composer(writer: AnthropicWriter(key: "k", transport: { _ in calls.change { $0 += 1 }; return (Self.reply("Elif selam diyor."), 200) }))
-        _ = await c.compose([note("Selam")], character: .makara, cloud: false)
+        _ = await c.compose([note("Selam")], character: .makara, useWriter: false)
         #expect(calls.value == 0)
     }
 }
@@ -191,5 +191,34 @@ struct SlowSpeaker: Speaker {
         let low = Double(try e.synthesize("Kanka, Elif yazmış; akşam ne yapıyorsun diyor.", pitch: 0.9, seed: 7).count) / 48000
         #expect(abs(low - seconds) < 0.35)
         for odd in ["", "😂", "日本語", "!!!", String(repeating: "a", count: 900)] { _ = try e.synthesize(odd) }
+    }
+}
+
+@Suite struct AppleYazici {
+    func n(_ body: String, _ sender: String = "Kerem", group: String? = nil) -> CNNotification { CNNotification(appId: "net.whatsapp.whatsapp", sender: sender, group: group, body: body) }
+
+    @Test func mesajAynenOkunur() async throws {
+        let w = AppleWriter { _, _ in "→ Kanka, Kerem haber veriyor: 😊" }
+        let x = n("Toplantı 14.30'a alındı", group: "Proje Ekibi")
+        let r = await Composer(writer: w).compose([x], character: .makara, useWriter: true)
+        #expect(r.line.text == "Kanka, Kerem haber veriyor, Proje Ekibi grubunda: Toplantı 14.30'a alındı.")
+        #expect(r.fallback == nil && r.line.source == .llm)
+    }
+    @Test(arguments: ["", "Kerem saat 15.30 diyor", "Mesaj var", "Kerem sana şunu sormak istiyor acaba bugün akşam müsait misin diye"])
+    func bozukGirisKalibaDuser(_ intro: String) async {
+        let r = await Composer(writer: AppleWriter { _, _ in intro }).compose([n("Toplantı 14.30'a alındı")], character: .makara, useWriter: true)
+        #expect(r.line.source == .template && r.fallback != nil)
+    }
+    @Test func hassasVeCiddiModeleGitmez() async {
+        let w = AppleWriter { _, _ in Issue.record("model çağrılmamalıydı"); return "" }
+        for x in [n("Doğrulama kodunuz: 482915"), n("Babaannem hastaneye kaldırıldı"), n("Sepette 500 TL indirim! https://mdp.link/x", "MODAPARK")] {
+            await #expect(throws: LLMError.refused) { try await w.write([x], character: .makara) }
+        }
+    }
+    @Test func yavasModelBeklenmez() async {
+        let w = AppleWriter(timeout: 0.05) { _, _ in try await Task.sleep(for: .seconds(5)); return "Kerem yazmış" }
+        let start = Date()
+        let r = await Composer(writer: w).compose([n("Selam")], character: .makara, useWriter: true)
+        #expect(r.line.source == .template && Date().timeIntervalSince(start) < 2)
     }
 }

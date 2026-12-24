@@ -112,13 +112,15 @@ struct CloudTab: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Cümleleri Claude yazsın", isOn: $model.settings.cloudEnabled).disabled(!model.hasKey && !model.settings.cloudEnabled)
+                EnginePicker(model: model)
+            } header: { Text("Cümleleri kim kursun?") }
+            Section {
                 HStack {
                     SecureField("", text: $key, prompt: Text(model.hasKey ? "Anahtar kayıtlı, değiştirmek için yaz" : "Anthropic API anahtarı")).labelsHidden().textFieldStyle(.roundedBorder)
                     Button("Kaydet") { model.saveKey(key); key = "" }.disabled(key.isEmpty)
                 }
             } footer: {
-                Text("Açıkken mesajların Anthropic'e gider ve karakterler gerçekten kendi cümlelerini kurar. Kapalıyken hiçbir şey Mac'inden çıkmaz; karakterler hazır kalıplarla konuşur.").foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                Text("Yalnızca Claude için gerekir. Kaydedince Claude seçilir ve mesajların Anthropic'e gitmeye başlar.").foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             }
             Section("Her durumda Mac'inde kalanlar") {
                 Label("Doğrulama kodları ve şifreler", systemImage: "key")
@@ -127,5 +129,49 @@ struct CloudTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+struct EnginePicker: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        VStack(spacing: 8) {
+            row(.templates, "text.quote", "Hazır kalıplar", "Bedava. Mesajın Mac'inden çıkmaz.", enabled: true)
+            row(.apple, "apple.logo", "Apple modeli", apple, enabled: model.appleAvailability == .ready)
+            row(.claude, "sparkles", "Claude", model.hasKey ? "Karakter cümleyi baştan kurar. Ücretli, mesajların Anthropic'e gider." : "Karakter cümleyi baştan kurar. Ücretli, mesajların Anthropic'e gider; önce anahtar gir.", enabled: model.hasKey)
+        }
+    }
+
+    private var apple: String {
+        switch model.appleAvailability {
+        case .ready: "Bedava. Karakter mesajı kendi girişiyle okur, mesajın Mac'inden çıkmaz."
+        case .needsMacOS26: "macOS 26 veya üstü gerekiyor."
+        case .turnedOff: "Önce Sistem Ayarları'ndan Apple Intelligence'ı aç."
+        case .downloading: "macOS modeli henüz indiriyor, biraz sonra dene."
+        case .unsupported: "Bu Mac'te Türkçe için kullanılamıyor."
+        }
+    }
+
+    private func row(_ engine: CNSettings.Engine, _ symbol: String, _ title: String, _ detail: String, enabled: Bool) -> some View {
+        let selected = model.settings.engine == engine
+        return Button { model.settings.engine = engine } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.title3).frame(width: 26).foregroundStyle(selected ? AnyShapeStyle(model.character.color) : AnyShapeStyle(.secondary))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).fontWeight(.semibold)
+                    Text(detail).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(model.character.color) }
+            }
+            .padding(10)
+            .contentShape(Rectangle())
+            .background(selected ? model.character.color.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.55)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

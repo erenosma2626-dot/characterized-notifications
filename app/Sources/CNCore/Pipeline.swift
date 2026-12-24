@@ -53,10 +53,10 @@ public struct Composer: Sendable {
     public var writer: (any LineWriter)?
     public init(writer: (any LineWriter)?) { self.writer = writer }
 
-    public func compose(_ batch: [CNNotification], character: CNCharacter, cloud: Bool) async -> (line: SpokenLine, fallback: String?) {
+    public func compose(_ batch: [CNNotification], character: CNCharacter, useWriter: Bool) async -> (line: SpokenLine, fallback: String?) {
         let template = TemplateEngine.line(for: batch, character: character)
         guard batch.allSatisfy({ SensitivityClassifier.classify($0) == .normal }) else { return (template, "sensitive") }
-        guard cloud, let writer else { return (template, "offline") }
+        guard useWriter, let writer else { return (template, "offline") }
         if batch.count == 1, MediaDetector.kind(batch[0].body) != nil { return (template, "media") }
         do {
             let line = try await writer.write(batch, character: character)
@@ -111,7 +111,7 @@ public actor Pipeline {
             guard await speaker.isReady() else { continue }  // AirPods yok: sessizce geç, hoparlöre asla düşme
             let start = Date()
             let character = settings.character(for: last)
-            let (line, fallback) = await composer.compose(batch, character: character, cloud: settings.cloudEnabled)
+            let (line, fallback) = await composer.compose(batch, character: character, useWriter: settings.engine != .templates)
             let composed = Date()
             if settings.paused { break }
             let first = await speaker.speak(line, character: character, speed: settings.speed)

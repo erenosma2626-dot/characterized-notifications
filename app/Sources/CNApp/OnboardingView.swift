@@ -30,7 +30,7 @@ struct OnboardingView: View {
         .onChange(of: model.hasAccess) { _, ok in if ok, step == 1 { step = 2 } }
     }
 
-    private var skippable: Bool { (step == 1 && !model.hasAccess) || (step == 2 && !model.airPodsConnected) || (step == 4 && !model.hasKey) }
+    private var skippable: Bool { (step == 1 && !model.hasAccess) || (step == 2 && !model.airPodsConnected) }
 
     @ViewBuilder private var content: some View {
         switch step {
@@ -56,10 +56,14 @@ struct OnboardingView: View {
                 Spacer(minLength: 0)
             }
         case 4:
-            page("sparkles", "Cümleleri Claude kursun mu?", "Anthropic anahtarı girersen mesajların Claude'a gider ve karakterler kendi cümlelerini kurar. Girmezsen her şey Mac'inde kalır, hazır kalıplarla okurum. Kodlar ve banka mesajları iki durumda da dışarı çıkmaz.") {
-                if model.hasKey { ok("Anahtar kayıtlı") } else {
-                    HStack { SecureField("API anahtarı", text: $key).textFieldStyle(.roundedBorder).frame(width: 260); Button("Kaydet") { model.saveKey(key); key = "" }.disabled(key.isEmpty) }
+            VStack(spacing: 14) {
+                Text("Cümleleri kim kursun?").font(.title.bold()).padding(.top, 40)
+                Text("Kodlar ve banka mesajları hiçbirinde dışarı çıkmaz.").foregroundStyle(.secondary)
+                EnginePicker(model: model).padding(.top, 6)
+                if !model.hasKey {
+                    HStack { SecureField("", text: $key, prompt: Text("Claude için Anthropic anahtarı")).labelsHidden().textFieldStyle(.roundedBorder); Button("Kaydet") { model.saveKey(key); key = "" }.disabled(key.isEmpty) }.padding(.horizontal, 10)
                 }
+                Spacer(minLength: 0)
             }
         default:
             page("checkmark.seal", "Hazırız", "Bir deneme bildirimi göndereyim, kulağında \(model.character.name) konuşsun. macOS bildirim izni sorarsa izin ver.") {

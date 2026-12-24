@@ -20,7 +20,7 @@ import SwiftUI
             for step in 0...5 { save(OnboardingView(model: sample(), step: step), "sihirbaz-\(step + 1)-\(suffix)", dark, folder) }
             save(CharactersTab(model: sample()).frame(width: 560, height: 560), "ayar-karakterler-\(suffix)", dark, folder)
             save(RulesTab(model: sample()).frame(width: 560, height: 760), "ayar-kurallar-\(suffix)", dark, folder)
-            save(CloudTab(model: sample()).frame(width: 560, height: 420), "ayar-gizlilik-\(suffix)", dark, folder)
+            save(CloudTab(model: sample()).frame(width: 560, height: 600), "ayar-gizlilik-\(suffix)", dark, folder)
         }
     }
 
@@ -50,6 +50,7 @@ import SwiftUI
         m.engineReady = true
         m.hasAccess = true
         m.route = AudioRoute(deviceId: 0, name: "AirPods Pro", isAirPods: true)
+        m.settings.engine = .apple
         m.settings.rules = ["Halı Saha": .never]
         m.settings.personCharacters = ["Elif": "anlatici"]
         let lines = [("Elif", "makara", "Kanka, Elif'in canı sıkılmış, akşam ne yapıyorsun diyor; top sende."), ("Kerem", "asistan", "Kerem toplantının 14.30'a alındığını bildiriyor."), ("Zeynep", "makara", "Zeynep bir fotoğraf attı kanka, bakarsın.")]
