@@ -158,6 +158,9 @@ public struct StyleGuide: Sendable, Equatable {
         return people.first { Self.matches(n.sender, n.group == nil ? $0.name : $0.spokenName) }
     }
 
+    /// Tarz dosyası Makara'ya gruplarda kendi yorumunu katma izni veriyor mu?
+    public var allowsComments: Bool { TurkishText.fold(characters["makara"] ?? "").contains("gruplarda yorum") }
+
     public func keyword(in body: String) -> String? {
         // "complex", "komplex" ve "kompleksten" aynı kelimedir
         func norm(_ s: String) -> String { TurkishText.fold(s).replacingOccurrences(of: "x", with: "ks").replacingOccurrences(of: "c", with: "k") }

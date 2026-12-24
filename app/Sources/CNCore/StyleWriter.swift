@@ -52,7 +52,7 @@ public struct StyleWriter: Sendable {
     Değişmez kurallar:
     - Okuyan karakter sana verilir, onu değiştirme. Tarz rehberindeki "Kim okuyacak" kararı zaten verilmiştir.
     - Kimin yazdığını ve mesajın özünü söyle. Uzunsa kısalt ama saat, tarih, yer, isim, tutar ve sayıları rakamla ve AYNEN yaz.
-    - Mesajda olmayan bilgi, olay, niyet ya da duygu ekleme.
+    - Mesajda olmayan bilgi, olay, niyet ya da duygu ekleme. Durumda "Yorum serbest" yazıyorsa okuyanın kendi kısa tepkisi buna girmez.
     - Mesajı yazan gönderendir: "gelemiyorum" diyen Eren değil. "Sen" denilen Eren'dir.
     - Ya "X diyo ki" deyip mesajın kendi cümlesini söyle ya da baştan sona aktar; ikisini karıştırma. Aktarırken "bana, beni, bizim" gönderene döner: Mert'in "bana hak verdi"si "Mert'e hak vermiş" olur.
     - "Öldüm, bittim, geberdim" gibi sözler lafın gelişidir: ölüm haberi yapma, "öldüm diyo" diye gönderenin ağzından söyle.
@@ -93,6 +93,11 @@ public struct StyleWriter: Sendable {
         case .no: break
         case .onePerson: s.append("Çok konuşuldu: \(j.sender) durmadan yazıyor. Bu sefer bir kez buna takıl (tekil).")
         case .manyPeople: s.append("Çok konuşuldu: grupta herkes durmadan yazıyor. Bu sefer bir kez buna takıl (çoğul).")
+        }
+        switch j.comment {
+        case .none: break
+        case .brief: s.append("Yorum serbest: haber güzel, garip, komik ya da şaşırtıcıysa birkaç kelimelik kendi tepkini de kat, mesela \"manyak bi not\" ya da \"çok garip ya\". Mesajın kendisi yine söylensin. Plan, soru ve \"tamam\" gibi sıradan mesajda yorum yapma.")
+        case .teaser: s.append("Yorum serbest: uzun bir hikâye. \"diyo ki\" deyip mesajı baştan okuma, bu sefer aktarma yok; neyle ilgili olduğunu en fazla birkaç kelimeyle çıtlatıp yorumunla haber ver ve \"bi bak istersen\" gibi bitir. En fazla 15 kelime. Yorum içeriğe uysun. Kötü bir haberse böyle yapma, ne olduğunu şakasız söyle ve ton \"ciddi\" olsun.")
         }
         if let o = j.lastOpening { s.append("Az önceki bildirim şöyle başladı, aynı girişi kullanma: \(o)") }
 
@@ -136,6 +141,9 @@ public struct StyleWriter: Sendable {
             && w.contains { x in ["mis", "mus", "misler", "muslar"].contains(where: x.hasSuffix) }
     }
 
+    /// "ya Mert çok garip bi şey anlatmış bi bak istersen"
+    static func isTeaser(_ text: String) -> Bool { !Set(TurkishText.words(TurkishText.fold(text))).isDisjoint(with: ["bak", "baksana", "bakarsin", "bakin"]) }
+
     static let jokes = ["oha", "yuh", "dur dur", "olmaz iste", "aynen iste", "manyak", "hayvan gibi", "okuz gibi", "gibi gibi", "bomba", "susmuyo", "ne bos yapti", "kiyamet kopuyo", "neyse gec"]
 
     static func problems(_ text: String, tone: Tone, _ j: StyleJob, _ guide: StyleGuide) -> [String] {
@@ -147,7 +155,8 @@ public struct StyleWriter: Sendable {
         if guide.containsSecretName(text) { out.append("secretName") }
         if j.kind != .summary, mixesPersons(text) { out.append("person") }
         let bodies = j.batch.map(\.body).joined(separator: " . ")
-        if j.batch.count < 3, j.kind != .summary, !FactValidator.missing(bodies, in: text).isEmpty { out.append("missingNumber") }
+        let teased = j.comment == .teaser && tone != .ciddi && isTeaser(text)
+        if !teased, j.batch.count < 3, j.kind != .summary, !FactValidator.missing(bodies, in: text).isEmpty { out.append("missingNumber") }
         let known = ([bodies, j.place ?? "", j.sender, "\(j.batch.count)"] + j.batch.map { $0.sender ?? "" } + j.past.map(\.body) + j.lastLines).joined(separator: " . ")
         if !FactValidator.missing(text, in: known).isEmpty { out.append("inventedNumber") }
         if j.kind == .serious || tone == .ciddi {

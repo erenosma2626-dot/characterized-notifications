@@ -418,4 +418,24 @@ final class FakeModel: StyleModel, @unchecked Sendable {
         #expect(b.lines.map(\.character) == ["makara", "makara", "asistan", "asistan"])
         #expect(!b.lines.contains { $0.text.contains("Yılmaz") })
     }
+    static let story = "Dedem gençken 4. Dükkanı açtığı gün kapıyı kilitleyip anahtarı denize düşürmüş sonra camdan girmiş"
+    @Test func uzunHikayeYorumlaHaberVerilir() async throws {
+        let said = "ya Mert çok garip bi şey anlatmış bi bak istersen"
+        let m = FakeModel { _ in .init(read: true, text: said, tone: .neseli) }
+        let b = try Bench(m)
+        await b.send("Mert", Self.story, "gizli tayfa 🔥")
+        #expect(b.lines[0].text == said && b.lines[0].source == .llm)
+        // Özelde ve hemen ardından gelen hikâyede geçiştirme izni yok: sayı kaybolunca kalıp okunur
+        await b.send("Mert", Self.story, "gizli tayfa 🔥", at: 1)
+        await b.send("Mert", Self.story, at: 2)
+        #expect(b.lines[1].source == .template && b.lines[2].source == .template)
+        #expect(m.prompts.value.map { $0.user.contains("Yorum serbest") } == [true, true, false])
+    }
+    @Test(arguments: ["Dedem gençken dükkanı kapatmış neyse siz yarın saat 8.30 gibi bize geliyor musunuz hep beraber", "Arabayla kaza yaptık hastanedeyiz ama iyiyiz merak etmeyin sonra anlatırım size hepsini tek tek", "Eren bana geçen hafta aldığın 2 kitabı geri getirmen gerekiyor hoca çok kızmış bana bu yüzden"])
+    func onemliMesajGecistirilmez(_ body: String) async throws {
+        let m = FakeModel { _ in .init(read: true, text: "Mert gruba bi şey diyo", tone: .notr) }
+        let b = try Bench(m)
+        await b.send("Mert", body, "gizli tayfa 🔥")
+        #expect(!m.prompts.value[0].user.contains("Baştan okuma"))
+    }
 }

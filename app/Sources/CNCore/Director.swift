@@ -22,6 +22,9 @@ public struct StyleJob: Sendable {
     /// Aynı kişinin önceki mesajından bu yana geçen süre
     public var gap: TimeInterval = .infinity
     public var chatty = Chatty.no
+    /// `brief`: mesajın yanına kısa tepki. `teaser`: uzun hikâyeyi okumak yerine yorumla haber verme.
+    public enum Comment: Sendable { case none, brief, teaser }
+    public var comment = Comment.none
     public var keyword: String?
     /// Az önce (başka sohbette bile olsa) kullanılan giriş; aynısı tekrarlanmasın
     public var lastOpening: String?
@@ -137,6 +140,11 @@ struct Director: Sendable {
         if let c = counters[n.conversation], j.character.id == "makara", kind != .serious, c.count > guide.chattyLimit, !c.told, !c.serious {
             j.chatty = c.senders.count > 1 ? .manyPeople : .onePerson
         }
+        if guide.allowsComments, group != nil, j.character.id == "makara", kind == .ordinary, j.chatty == .no, counters[n.conversation]?.serious != true {
+            let words = batch.reduce(0) { $0 + $1.body.split(separator: " ").count }
+            let justTeased = j.lastLines.last.map(StyleWriter.isTeaser) ?? false
+            j.comment = words >= 10 && !justTeased && !batch.contains { AttentionDetector.needsEren($0.body) } ? .teaser : .brief
+        }
         return j
     }
 
@@ -181,6 +189,17 @@ struct Director: Sendable {
     /// Ders grubundaki kişilerin soyadı modele gitmez.
     private func firstName(_ n: CNNotification) -> String {
         n.group == nil ? "" : TurkishText.words(n.sender ?? "").first ?? ""
+    }
+}
+
+/// Soru, plan, saat ya da istek içeren mesaj "bi bak istersen" diye geçiştirilmez; içeriği söylenir.
+enum AttentionDetector {
+    private static let words: Set<String> = ["mi", "mu", "misin", "musun", "misiniz", "musunuz", "miyiz", "muyuz", "nerde", "nerede", "hangi", "kac", "kim", "eren",
+                                             "yarin", "aksam", "haftaya", "pazartesi", "sali", "carsamba", "persembe", "cuma", "cumartesi", "pazar", "lazim", "gelin", "gelsene", "gelir", "atar", "atsana", "atin",
+                                             "bulusalim", "bulusuyoruz", "iptal", "ertelendi", "acil"]
+    static func needsEren(_ body: String) -> Bool {
+        body.contains("?") || !words.isDisjoint(with: TurkishText.words(TurkishText.fold(body)))
+            || !TurkishText.matches(body, #"\d{1,2}[.:]\d{2}|\d['’][dt]?[eaiı]"#).isEmpty || !TurkishText.matches(body, TurkishText.urlPattern).isEmpty
     }
 }
 

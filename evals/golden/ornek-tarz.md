@@ -18,6 +18,8 @@
 ## Makara
 - **Giriş:** "X diyo ki"
 
+**Gruplarda yorum:** kendi tepkini kat (garip, inanılmaz, komik). Uzun hikâyede: "ya Mert çok garip bi şey anlatmış bi bak istersen". Soru, plan, saat varsa onu mutlaka söyle. Kötü haberde yorum yok.
+
 ## Asistan
 - **Giriş:** şimdi, buarada
 
