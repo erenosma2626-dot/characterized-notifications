@@ -92,7 +92,7 @@ struct MenuView: View {
                 ScrollView {
                     VStack(spacing: 2) { ForEach(model.history) { row($0) } }
                 }
-                .frame(height: min(CGFloat(model.history.count) * 34 + (expanded == nil ? 0 : 44), 220))
+                .frame(height: min(CGFloat(model.history.count) * 34 + (expanded == nil ? 0 : 60), 220))
             }
             if model.isAuto, !model.skipped.isEmpty {
                 Button { withAnimation(.snappy) { showSkipped.toggle() } } label: {
@@ -140,7 +140,10 @@ struct MenuView: View {
                     .buttonStyle(.plain).foregroundStyle(CNCharacter.find(r.line.character).color)
                     .help("Tekrar dinle").accessibilityLabel("\(r.sender) mesajını tekrar dinle")
             }
-            if expanded == r.id { Text(r.line.text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            if expanded == r.id {
+                Text(r.line.text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if model.settings.engine == .claude, let why = r.templateReason { Text(why).font(.caption2).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true) }
+            }
         }
         .padding(.vertical, 6).padding(.horizontal, 6)
         .contentShape(Rectangle())

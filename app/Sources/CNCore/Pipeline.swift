@@ -34,6 +34,14 @@ public struct ReadingRecord: Sendable, Identifiable {
             self.spoken = spoken
         }
     }
+    /// Model devredeyken hazır kalıp okunduysa nedeni; kullanıcıya gösterilir.
+    public var templateReason: String? {
+        guard let f = metadata.fallback else { return nil }
+        if f == "sensitive" || f == "media" { return nil }
+        if f == "offline" { return "Hazır kalıp: model kapalı" }
+        if f.hasPrefix("error") { return "Hazır kalıp: modelden cevap gelmedi" }
+        return "Hazır kalıp: modelin cümlesi denetimden geçmedi (\(f.dropFirst("invalid:".count)))"
+    }
     public let id = UUID()
     public let date: Date
     public let sender: String

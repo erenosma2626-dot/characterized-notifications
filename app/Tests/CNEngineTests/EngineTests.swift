@@ -398,4 +398,24 @@ final class FakeModel: StyleModel, @unchecked Sendable {
     }
     @Test(arguments: [("dedem öldü", true), ("Ahmet'in babası ölmüş", true), ("gülmekten öldüm", false), ("şu oldu", false), ("sonra güzel olmuş", false), ("telefonumun şarjı öldü", false)])
     func olumHaberi(_ body: String, _ serious: Bool) { #expect(SeriousnessDetector.isSerious(body) == serious) }
+    @Test(arguments: [("4. Çocuğu olmuş", "Mert diyo ki 4. çocuğu olmuş"), ("4 kişiyiz", "Mert diyo ki dört kişiyiz"), ("saat 4'e gel", "Mert diyo ki saat dörde gel")])
+    func dortDorduncuSayilir(_ body: String, _ said: String) async throws {
+        let b = try Bench(FakeModel { _ in .init(read: true, text: said, tone: .notr) })
+        await b.send("Mert", body)
+        #expect(b.lines[0].source == .llm)
+    }
+    @Test func sayiHalaDenetlenir() async throws {
+        let b = try Bench(FakeModel { _ in .init(read: true, text: "Mert diyo ki 5. çocuğu olmuş", tone: .notr) })
+        await b.send("Mert", "4. çocuğu olmuş")
+        #expect(b.lines[0].source == .template)
+    }
+    @Test func soyadliRehberAdiTaninir() async throws {
+        let b = try Bench()
+        await b.send("Mert Yılmaz", "naber")
+        await b.send("Mert Yılmaz", "yarın kim geliyor", "gizli tayfa 🔥")
+        await b.send("Mertcan", "selam")
+        await b.send("Mert Yılmaz", "organik notu olan var mı", "Kimya 2. Sınıf")
+        #expect(b.lines.map(\.character) == ["makara", "makara", "asistan", "asistan"])
+        #expect(!b.lines.contains { $0.text.contains("Yılmaz") })
+    }
 }

@@ -153,7 +153,9 @@ public struct StyleGuide: Sendable, Equatable {
     public func person(_ n: CNNotification) -> Entry? {
         guard n.group == nil || group(n) != nil, courseGroup(n) == nil else { return nil }
         let k = Self.key(n.sender)
-        return people.first { Self.key($0.name) == k } ?? (n.group == nil ? nil : people.first { Self.key($0.spokenName) == k })
+        if let exact = people.first(where: { Self.key($0.name) == k }) { return exact }
+        // Rehberde soyadıyla, dosyada yalnızca adıyla: "Mert Yılmaz" → "Mert". Dosyada soyadı da yazıyorsa özel mesajda tam eşleşme aranır.
+        return people.first { Self.matches(n.sender, n.group == nil ? $0.name : $0.spokenName) }
     }
 
     public func keyword(in body: String) -> String? {

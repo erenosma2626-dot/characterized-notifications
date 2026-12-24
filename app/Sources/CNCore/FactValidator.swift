@@ -30,9 +30,11 @@ public enum FactValidator {
     /// `a` metnindeki rakamla yazılmış sayılardan `b` metninde (rakamla ya da yazıyla) bulunmayanlar.
     static func missing(_ a: String, in b: String) -> [String] {
         let clean = TurkishText.replace(TurkishText.stripEmoji(a), TurkishText.urlPattern) { _ in " " }
-        let spoken = " " + TurkishText.words(SpeechNormalizer.normalize(b)).joined(separator: " ") + " "
+        // "dört" ek alınca yumuşar: dördüncü, dörde
+        func soft(_ s: String) -> String { s.replacingOccurrences(of: "dörd", with: "dört") }
+        let spoken = " " + soft(TurkishText.words(SpeechNormalizer.normalize(b)).joined(separator: " ")) + " "
         return TurkishText.matches(clean, #"\d+(?:[.:,]\d+)*"#).compactMap { $0[0] }
-            .map { TurkishText.words(SpeechNormalizer.normalize($0)).joined(separator: " ") }
+            .map { soft(TurkishText.words(SpeechNormalizer.normalize($0)).joined(separator: " ")) }
             .filter { $0 != "bir" && !spoken.contains(" " + $0) }
     }
 }

@@ -1,3 +1,4 @@
+import OSLog
 import AppKit
 import CNAudio
 import CNCore
@@ -19,6 +20,7 @@ import UserNotifications
     var problem: String?
     var engineReady = false
     var hasKey = false
+    private static let log = Logger(subsystem: bundleId, category: "okuma")
     var style: StyleGuide?
     var styleProblem: String?
     /// Tarz kuralları yüzünden okunmayanlar; diske yazılmaz
@@ -178,6 +180,9 @@ import UserNotifications
     }
 
     private func add(_ r: ReadingRecord) {
+        // Yalnızca süre ve neden; mesaj, kişi ve cümle günlüğe yazılmaz
+        let m = r.metadata
+        Self.log.notice("okuma \(m.character, privacy: .public) \(m.source, privacy: .public) \(m.writeMs) ms, neden: \(m.fallback ?? "-", privacy: .public)")
         guard r.metadata.spoken else { return }
         history.insert(r, at: 0)
         history = Array(history.filter { $0.date > Date().addingTimeInterval(-86400) }.prefix(10))
