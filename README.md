@@ -4,14 +4,14 @@ Kulaktan, macOS için küçük bir menü çubuğu uygulaması. Bildirimin gelir,
 
 ## Aynı mesaj, dört karakter
 
-> **Elif:** Akşam ne yapıyorsun? Canım sıkıldı
+> **Kerem:** Maç 8'e alındı, kaleci de yok
 
 | Karakter | Kulağına gelen |
 |---|---|
-| **Makara**, lafını esirgemeyen kankan | "Kanka, Elif akşam ne yaptığını soruyor; canı sıkılmış, bence bu bir davet." |
-| **Asistan**, işini bilen yardımcı | "Elif akşam planınızı soruyor, biraz canı sıkılmış; ilginize sunarım." |
-| **Spiker**, lafı uzatmaz | "Elif'ten mesaj: canı sıkılmış, akşam ne yaptığını soruyor." |
-| **Anlatıcı**, hayatını belgesel gibi anlatır | "Ve akşam yaklaşırken Elif, kahramanımıza o soruyu sordu: ne yapıyorsun?" |
+| **Makara**, lafını esirgemeyen kankan | "Kanka, Kerem maçın 8'e alındığını söylüyor; kaleci de yokmuş, bence gözler sende." |
+| **Asistan**, işini bilen yardımcı | "Kerem maçın saat 8'e alındığını yazmış, kaleci de yokmuş; haberiniz olsun." |
+| **Spiker**, lafı uzatmaz | "Kerem'den mesaj: maç saat 8'e alındı, takımın kalecisi yok." |
+| **Anlatıcı**, hayatını belgesel gibi anlatır | "Ve maç 8'e alınınca Kerem, kahramanımıza acı gerçeği açıkladı: kaleci yoktu." |
 
 ## Otomatik mod: senin tarzınla
 
@@ -27,16 +27,6 @@ Nasıl konuştuğunu bir dosyaya yazarsın, Kulaktan gerisini kendisi seçer:
 Dosyanın biçimi için [örnek tarz dosyasına](evals/golden/ornek-tarz.md) bak.
 
 <br clear="right">
-
-## Kurulum
-
-Apple Silicon Mac ve macOS 15 ya da üstü gerekir.
-
-1. [Son sürümden](../../releases/latest) `.dmg` dosyasını indir, Kulaktan'ı Uygulamalar'a sürükle.
-2. İlk açılışta macOS "geliştirici doğrulanamadı" der. Sistem Ayarları → Gizlilik ve Güvenlik → **Yine de Aç**'a bas.
-3. Sihirbazı izle. Bildirimleri okuyabilmesi için Tam Disk Erişimi ister; macOS'ta bunun başka yolu yok.
-
-Uyarı normal: uygulama kişisel bir proje, Apple'ın ücretli geliştirici imzası yok. İmza her sürümde değiştiği için güncelleyince Tam Disk Erişimi'nde Kulaktan'ı silip yeniden eklemen gerekir.
 
 ## Cümleyi kim kuruyor, mesajın nereye gidiyor?
 
@@ -71,13 +61,21 @@ flowchart LR
 
 Swift 6 ve SwiftUI ile yazıldı. Ses, ONNX Runtime üzerinde çalışan 8,6 milyon parametreli [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning) modelinden geliyor. Uygulama yaklaşık 80 MB. M4 MacBook Air'de hazır kalıplarla mesajdan sese 0,2-0,5 saniye; Claude Haiku buna ilk ölçümlerde 1,5-3,3 saniye ekledi.
 
-## Kaynaktan derleme
+## Çalıştırma
 
-Xcode gerekmez; Command Line Tools ve `uv` yeter. İlk derleme ses motorunu da kurar.
+Apple Silicon Mac, macOS 15 ya da üstü, Command Line Tools ve `uv` gerekir; Xcode gerekmez. İlk derleme ses motorunu da kurar.
 
 ```bash
 ./scripts/build_app.sh
 ```
+
+```bash
+open dist/Kulaktan.app
+```
+
+Bildirimleri okuyabilmesi için Tam Disk Erişimi ister, sihirbaz adım adım gösterir. Yeniden derleyince macOS izni unutur; listeden Kulaktan'ı silip yeniden eklemek gerekir.
+
+Testler:
 
 ```bash
 ./scripts/check.sh
@@ -94,7 +92,7 @@ cd app && swift run -c release cn-cli style --file ../evals/golden/ornek-tarz.md
 | `app/` | Uygulama, komut satırı aracı (`cn-cli`), testler |
 | `docs/` | Tasarım ve [kararların gerekçeleri](docs/adr/), yapılanların [özeti](docs/journal/v1.md) |
 | `evals/` | Uydurma test mesajları, ses ve cümle ölçümleri |
-| `scripts/` | Derleme, test, paketleme (`package.sh`) |
+| `scripts/` | Derleme ve test |
 | `prototype/` | Ekim 2026 Python denemeleri |
 
 ## Bilinen eksikler
@@ -105,4 +103,4 @@ cd app && swift run -c release cn-cli style --file ../evals/golden/ornek-tarz.md
 
 ## Lisanslar
 
-Kişisel, ticari olmayan bir proje. Paketteki EMA Lightning Apache-2.0, ONNX Runtime MIT lisanslı; metinleri uygulamanın içinde ve [`app/Resources/Lisanslar`](app/Resources/Lisanslar) altında.
+Kendim için yaptığım, ticari olmayan bir proje. Kullandığı EMA Lightning Apache-2.0, ONNX Runtime MIT lisanslı; metinleri uygulamanın içinde ve [`app/Resources/Lisanslar`](app/Resources/Lisanslar) altında.

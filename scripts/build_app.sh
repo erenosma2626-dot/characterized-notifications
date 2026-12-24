@@ -1,5 +1,5 @@
 #!/bin/bash
-# Kulaktan.app paketini dist/ altında (ya da APP=yol ile verilen yerde) oluşturur. Xcode gerekmez, Command Line Tools yeter.
+# Kulaktan.app paketini dist/ altında oluşturur. Xcode gerekmez, Command Line Tools yeter.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f app/vendor/engine/decoder.onnx ] || ./scripts/fetch_engine.sh
@@ -8,7 +8,7 @@ if [ "$(uname -s)" = Darwin ] && [ "$(xcode-select -p)" = /Library/Developer/Com
   export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
 fi
 (cd app && swift build -c release --product CNApp)
-APP=${APP:-dist/Kulaktan.app}
+APP=dist/Kulaktan.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/engine"
 cp app/.build/release/CNApp "$APP/Contents/MacOS/Kulaktan"
