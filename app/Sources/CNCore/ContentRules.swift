@@ -62,6 +62,21 @@ public enum SeriousnessDetector {
     }
 }
 
+/// "Şfnslcösllc", "sjsjsj", "ahahaha": klavyeye basarak gülme. Harf harf okunmasın diye gülme simgesine çevrilir.
+public enum LaughDetector {
+    public static func clean(_ body: String) -> String {
+        TurkishText.replace(body, #"\S+"#) { m in m[0].map { isLaugh($0) ? "😂" : $0 } ?? "" }
+    }
+    static func isLaugh(_ word: String) -> Bool {
+        let w = TurkishText.fold(word).trimmingCharacters(in: .punctuationCharacters)
+        guard w.count >= 4, w.allSatisfy(\.isLetter) else { return false }
+        if w.range(of: #"^h?(ah){2,}a?$|^(ha){2,}h?$|^(he){2,}h?$|^(ja){2,}j?$|^r?andom+$"#, options: .regularExpression) != nil { return true }
+        // Yan yana 5 ünsüz ve neredeyse hiç sesli yok ("kontrplak" ve "Schwarz" gülme değil)
+        let vowels = w.filter { "aeiou".contains($0) }.count
+        return w.count >= 6 && vowels * 5 < w.count && w.range(of: "[bcdfghjklmnpqrstvwxyz]{5}", options: .regularExpression) != nil
+    }
+}
+
 public enum MediaDetector {
     /// Bildirim sadece bir medya mesajıysa Türkçe adını döndürür.
     public static func kind(_ body: String) -> String? {

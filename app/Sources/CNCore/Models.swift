@@ -12,6 +12,9 @@ public struct CNNotification: Codable, Hashable, Sendable {
     public var body: String
     public var deliveredAt: Date
 
+    /// Yazılış sırası. macOS toplu gelen mesajlara ters kayıt numarası verebilir; o yüzden önce saate bakılır.
+    public static func earlier(_ a: CNNotification, _ b: CNNotification) -> Bool { (a.deliveredAt, a.recId) < (b.deliveredAt, b.recId) }
+
     public init(recId: Int64 = 0, appId: String, appName: String? = nil, sender: String?, group: String? = nil,
                 isUnknownContact: Bool = false, body: String, deliveredAt: Date = Date()) {
         self.recId = recId

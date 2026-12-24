@@ -51,6 +51,7 @@ public struct Inbox: Sendable {
         let alone = SensitivityClassifier.classify(n) != .normal
         if !alone, let i = conversations.firstIndex(where: { $0[0].conversation == n.conversation && $0[0].sender == n.sender && SensitivityClassifier.classify($0[0]) == .normal }) {
             conversations[i].append(n)
+            conversations[i].sort(by: CNNotification.earlier)
         } else {
             conversations.append([n])
         }

@@ -119,7 +119,8 @@ public actor Pipeline {
     }
 
     public func ingest(_ notifications: [CNNotification]) {
-        for n in notifications {
+        for var n in notifications.sorted(by: CNNotification.earlier) {
+            n.body = LaughDetector.clean(n.body)
             switch filter.decide(n, settings: settings) {
             case .read:
                 closeQuiet(now: n.deliveredAt)

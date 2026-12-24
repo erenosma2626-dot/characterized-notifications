@@ -85,14 +85,20 @@ final class FakeDB {
     }
     deinit { sqlite3_close(db); for s in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: path + s) } }
     func sql(_ s: String) { #expect(sqlite3_exec(db, s, nil, nil, nil) == SQLITE_OK) }
-    func add(_ id: Int, title: String, body: String) {
-        let plist: [String: Any] = ["date": 800_000_000.0, "req": ["titl": title, "body": body]]
+    func add(_ id: Int, title: String, body: String, at: Double = 800_000_000) {
+        let plist: [String: Any] = ["date": at, "req": ["titl": title, "body": body]]
         let data = try! PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
         sql("INSERT INTO record VALUES(\(id),1,X'\(data.map { String(format: "%02X", $0) }.joined())',800000000)")
     }
 }
 
 @Suite struct Veritabani {
+    @Test func tersNumaraliYiginSaatineGoreDizilir() throws {
+        let f = FakeDB()
+        for (id, body) in [(5, "Sen"), (4, "Bozuksun"), (3, "Bu ne")] { f.add(id, title: "Mert", body: body, at: 800_000_000 + Double(10 - id)) }
+        let (n, last) = try NotificationDatabase(path: f.path).read(after: 0)
+        #expect(n.map(\.body) == ["Sen", "Bozuksun", "Bu ne"] && last == 5)
+    }
     @Test func walIcindekiYeniKayitOkunur() throws {
         let f = FakeDB()
         f.add(1, title: "Eski", body: "x")
@@ -316,9 +322,12 @@ final class FakeModel: StyleModel, @unchecked Sendable {
     }
     @Test func ucDakikaSonraKendiliginden() async throws {
         let b = try Bench()
-        await b.send("Ali", "organik notu olan var mı", "Kimya 2. Sınıf", at: -3.5)
-        await b.send("Ece", "bende var", "Kimya 2. Sınıf", at: -2.998)
-        try await Task.sleep(for: .milliseconds(900))
+        // İkisi birlikte verilir: ilki tek başına kalırsa süresi zaten dolmuş sayılır ve konuşma haklı olarak kapanır
+        await b.pipeline.ingest([("Ali", "organik notu olan var mı", -3.5), ("Ece", "bende var", -2.99)].enumerated().map { i, m in
+            CNNotification(recId: Int64(i + 1), appId: "net.whatsapp.whatsapp", sender: m.0, group: "Kimya 2. Sınıf", body: m.1, deliveredAt: b.base.addingTimeInterval(m.2 * 60)) })
+        await b.pipeline.waitUntilIdle()
+        #expect(b.lines.count == 1)
+        try await Task.sleep(for: .milliseconds(1500))
         await b.pipeline.waitUntilIdle()
         #expect(b.lines.count == 2 && b.lines[1].text.contains("bende var"))
     }
@@ -437,5 +446,20 @@ final class FakeModel: StyleModel, @unchecked Sendable {
         let b = try Bench(m)
         await b.send("Mert", body, "gizli tayfa 🔥")
         #expect(!m.prompts.value[0].user.contains("Baştan okuma"))
+    }
+    @Test(arguments: [("Şfnslcösllc", true), ("sjsjsjsj", true), ("ahahahah", true), ("hahaha", true), ("KDJFKSJF", true), ("random", true), ("Bozuksun", false), ("dahaha", false), ("Schwarz", false), ("tmm", false), ("kontrplak", false), ("sürprizler", false), ("Hah", false)])
+    func rastgeleHarfGulmektir(_ word: String, _ laugh: Bool) { #expect(LaughDetector.isLaugh(word) == laugh) }
+    @Test func parcaliMesajSirasiylaModeleGider() async throws {
+        let m = FakeModel { _ in .init(read: true, text: "Mert gruba diyo ki sen bozuksun", tone: .notr) }
+        let b = try Bench(m), t = Date()
+        let texts = ["Sen", "Bozuksun", "Şfnslcösllc", "Ali gelince dicek ki", "Bu neee"]
+        await b.pipeline.ingest(texts.enumerated().reversed().map { i, x in CNNotification(recId: Int64(10 - i), appId: "net.whatsapp.whatsapp", sender: "Mert", group: "gizli tayfa 🔥", body: x, deliveredAt: t.addingTimeInterval(Double(i))) })
+        await b.pipeline.waitUntilIdle()
+        #expect(m.prompts.value.count == 1 && m.prompts.value[0].user.contains("Sen\nBozuksun\n😂\nAli gelince dicek ki\nBu neee"))
+    }
+    @Test func yalnizGulme() async throws {
+        let b = try Bench()
+        await b.send("Mert", "sjsjsjsjs", "gizli tayfa 🔥")
+        #expect(b.lines[0].text == "Mert gruba gülmüş")
     }
 }

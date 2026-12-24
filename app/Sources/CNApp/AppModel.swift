@@ -73,6 +73,10 @@ import UserNotifications
     }
     private func ingest(_ n: [CNNotification]) async {
         await refreshStyle()
+        if n.count > 1 {  // içeriksiz: toplu gelen mesajların kayıt numarası ve saat farkı
+            let order = n.map { "\($0.recId - n[0].recId):\(Int($0.deliveredAt.timeIntervalSince(n[0].deliveredAt) * 1000))" }.joined(separator: " ")
+            Self.log.notice("toplu \(n.count) mesaj, kayıt:ms \(order, privacy: .public)")
+        }
         await pipeline?.ingest(n)
     }
     private func addSkipped(_ n: CNNotification) {

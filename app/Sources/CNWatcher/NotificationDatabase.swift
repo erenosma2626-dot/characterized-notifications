@@ -33,7 +33,7 @@ public struct NotificationDatabase: Sendable {
                 let data = Data(bytes: blob, count: Int(sqlite3_column_bytes(st, 2)))
                 return Self.decode(data, recId: id, appId: app, delivered: sqlite3_column_double(st, 3))
             }
-            return (rows.compactMap { $0 }, last)
+            return (rows.compactMap { $0 }.sorted(by: CNNotification.earlier), last)
         }
     }
 
