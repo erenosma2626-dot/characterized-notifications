@@ -1,0 +1,41 @@
+id,category,cer,text,heard
+t01,karakter,0.000,"Kanka, Elif'in canı sıkılmış, akşam ne yapıyorsun diyor; top sende.",Kanka Elif'in canı sıkılmış akşam ne yapıyorsun diyor. Top sende.
+t02,karakter,0.000,"Ve o an geldi; Elif, kahramanımıza akşam planlarını soruyordu.","Ve o an geldi, Elif kahramanımıza akşam planlarını soruyordu."
+t03,karakter,0.000,"Patron, Kerem raporu bugün istiyor, haberiniz olsun.",Patron Kerem raporu bugün istiyor. Haberiniz olsun.
+t04,karakter,0.000,"Zeynep bir fotoğraf attı kanka, bakarsın.",Zeynep bir fotoğraf attı kanka bakarsın.
+t05,karakter,0.000,"Mert maça geliyor musun diyor, saat yirmi birde başlıyormuş.",Mert maça geliyor musun diyor. Saat 21'de başlıyormuş.
+t06,sayi,0.000,"Toplantı 14.30'a alındı, sunumu da getirin.",Toplantı 14.30'a alındı sunumu da getirin.
+t07,sayi,0.000,Bütçe 45.000 TL olarak onaylandı.,Bütçe 45 bin lira olarak onaylandı.
+t08,sayi,0.000,"Uçak 06.45'te, kapı 12.","Uçak 6.45'te, kapı 12."
+t09,sayi,0.000,%15 indirim 24 Aralık'ta bitiyor.,%15 indirim 24 Aralık'ta bitiyor.
+t10,sayi,0.067,"Kalan 1.250,50 TL'yi yarın veririm.",Kalan 1250 lira 50 kuruşu yarım veririm.
+t11,sayi,0.028,2. sınıf dersleri saat 13.00'te bitiyor.,İkinci sınıf dersleri saat 13'de bitiyor.
+t12,sayi,0.000,"5 km koştum, 27 dakika sürdü.","5 kilometre koştum, 27 dakika sürdü."
+t13,kod,0.000,"Kodun geldi kanka: dört, sekiz, iki, dokuz, bir, beş.",Kodun geldi kanka 482915.
+t14,kod,0.000,"Doğrulama kodunuz: yedi, yedi, bir, iki, sıfır, dört.",Doğrulama kodunuz 771204.
+t15,kod,0.000,"Kod: beş, beş, üç, bir.",kod 5531
+t16,fonetik,0.000,"Işıl ılık ıhlamur içti, İbrahim ise incir istedi.","Işılılık ıhlamur içti, İbrahim ise incir istedi."
+t17,fonetik,0.000,Dağdaki soğuk rüzgâr ağaçları eğiyordu.,Dağdaki soğuk rüzgar ağaçları eğiyordu.
+t18,fonetik,0.000,Şu köşedeki şişman kuş çok gürültücü.,Şu köşedeki şişman kuş çok gürültücü.
+t19,fonetik,0.000,Çağla'nın küçük çocuğu üzüm yiyor.,Çağla'nın küçük çocuğu üzüm yiyor.
+t20,fonetik,0.000,Öğretmen ödevleri öğleden önce topladı.,Öğretmen ödevleri öğleden önce topladı.
+t21,yabanci,0.038,WhatsApp grubundan PDF attım.,WhatsApp grubundan PDF'e attım.
+t22,yabanci,0.000,Zoom linkini mail attım.,Zoom linkini mail attım.
+t23,yabanci,0.000,YouTube videosunu izledin mi?,Youtube videosunu izledin mi?
+t24,yabanci,0.000,Deadline cuma günü.,Deadline Cuma günü.
+t25,kisaltma,0.033,Dr. Aylin YTÜ'de seni bekliyor.,Doktor Aylin Yeti Üdeseni bekliyor.
+t26,kisaltma,0.000,"Kalem, defter vb. al.","Kalem, defter ve benzeri al."
+t27,kisaltma,0.000,2 dk'ya oradayım.,2 dakikaya oradayım.
+t28,uzun,0.000,"Kerem, Proje Ekibi grubunda duyurdu; toplantı yarın öğleden sonraya alınmış, herkes kendi sunumunu hazırlayıp yanında getirecekmiş.","Kerem proje ekibi grubunda duyurdu, toplantı yarın öğleden sonraya alınmış, herkes kendi sunumunu hazırlayıp yanında getirecekmiş."
+t29,uzun,0.000,"Annem pazar günü bütün aileyi kahvaltıya bekliyormuş, gelirken fırından taze ekmek almamızı da özellikle rica ediyor.",Annem pazar günü bütün aileyi kahvaltıya bekliyormuş. Gelirken fırından taze ekmek almamızı da özellikle rica ediyor.
+t30,ciddi,0.000,"Ahmet'ten kötü haber var; babaannesi hastaneye kaldırılmış, yarınki toplantıya gelemeyecek.","Ahmet'ten kötü haber var. Babaannesi hastaneye kaldırılmış, yarınki toplantıya gelemeyecek."
+t31,ciddi,0.000,"Zeynep dedesini kaybetmiş, cenaze yarın öğlenmiş.","Zeynep dedesini kaybetmiş, cenaze yarın öğlenmiş."
+t32,ciddi,0.000,"Mert kaza geçirmiş ama iyiymiş, merak etme diyor.",Mert kaza geçirmiş ama iyiymiş. Merak etme diyor.
+t33,neseli,0.026,"Selin doğum gününü kutluyor, pastayı kaçırma!",senin doğum gününü kutluyor. Pastayı kaçırma.
+t34,neseli,0.000,"Can yine geç kalacakmış, şaşırdık mı?",Can yine geç kalacakmış. Şaşırdık mı?
+t35,neseli,0.000,"Halı saha ekibi kaleci arıyor, eldivenleri hazırla.",Halı saha ekibi kaleci arıyor. Eldivenleri hazırla.
+t36,soru,0.000,Eve vardın mı?,Eve vardın mı?
+t37,soru,0.000,Öğle yemeğine on iki buçuk uygun mu?,"Öğle yemeğine 12,5 uygun mu?"
+t38,kisa,0.000,Tamam.,Tamam.
+t39,kisa,0.000,Elif aradı.,Elif aradı.
+t40,kisa,0.000,Kerem toplantıyı iptal etti.,Kerem toplantıyı iptal etti.

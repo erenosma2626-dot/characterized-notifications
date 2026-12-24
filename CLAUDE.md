@@ -90,6 +90,7 @@ Birim testlerde **API çağrısı yok**: kaydedilmiş yanıtlar (fixture) kullan
 | `ema-lightning` Python ≥ 3.11 istiyor | Sanal ortamı Homebrew Python 3.12–3.14 ile kur |
 | Bildirim DB'si canlı yazılıyor; en yeni kayıtlar `-wal` dosyasında | DB'yi `-wal` ve `-shm` ile birlikte kopyalayıp kopyayı oku; orijinale asla yazma |
 
-## Eski prototip
+## Şu anki durum
 
-`steps/` ve `lib/` Ekim 2026 Python prototipidir (bildirim okuma, TTS kıyası, Haiku denemesi). **Referans** olarak kullan; yeni uygulama `app/` altında sıfırdan, mimariye göre kurulur. M0'da prototipi `prototype/` altına taşı.
+v1 kodu `app/` altında; ne yapıldığı ve **neyin doğrulanmadığı** `docs/journal/v1.md`'de. Ekim 2026 prototipi `prototype/` altında, yalnızca referans.
+Mac'te Xcode yok: derleme ve test için `scripts/` kullan (macOS 26 SDK'sını seçer; 27 SDK'sının SwiftUI makroları Xcode ister).

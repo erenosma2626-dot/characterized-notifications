@@ -1,6 +1,6 @@
 # ADR-0005 — TTS çalışma zamanı
 
-**Durum:** **Açık.** M1'de kısa listedeki ilk 2 TTS için en fazla 1 günlük deneme (spike) ile karar verilecek.
+**Durum:** Kabul edildi (24 Aralık 2026): **B, ONNX Runtime.**
 
 ## Bağlam
 Ekim 2026'daki adayların çoğu PyTorch modeli. PyTorch'u uygulamaya gömmek ~1 GB demek ve NFR-3'ü (≤ 150 MB) ihlal eder. Ekim ölçümünde EMA'nın 1.26 GB RAM'inin neredeyse tamamı PyTorch'un kendisiydi.
@@ -21,4 +21,4 @@ Ekim 2026'daki adayların çoğu PyTorch modeli. PyTorch'u uygulamaya gömmek ~1
 4. E her durumda **acil durum yedeği** olarak kalır.
 
 ## Sonuçlar
-Karar M1 sonunda bu dosyaya yazılır ve durum "Kabul edildi" olur.
+EMA Lightning üç ONNX dosyasına (35 MB) çevrildi; çıktı özgün modelle sayısal olarak aynı (en büyük fark 4e-4). Swift, kütüphaneyi (47 MB) `COrt` adlı ince C katmanıyla yükler. M4'te cümle başına p50 83 ms. Core ML denenmedi: ONNX hedefi karşıladığı için gerek kalmadı.
