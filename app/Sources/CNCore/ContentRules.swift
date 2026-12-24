@@ -54,6 +54,10 @@ public enum SeriousnessDetector {
     /// `crowd`: kalabalık ders grubunda "acil not lazım" acil haber sayılmaz.
     public static func isSerious(_ body: String, crowd: Bool = false) -> Bool {
         let b = TurkishText.fold(body) + " "
+        // "öldü" sadeleşince "oldu" ile karışır, o yüzden harfleriyle aranır. "öldüm, öldük" lafın gelişi; "şarjım öldü" de haber değil.
+        let own = body.lowercased(with: Locale(identifier: "tr_TR"))
+        if own.range(of: #"(?<!\p{L})(öldü|ölmüş|öldüler|ölmüşler)(?!\p{L})"#, options: .regularExpression) != nil,
+           own.range(of: #"(?<!\p{L})(şarj|pil|telefon|batarya|bilgisayar|laptop|kulaklı|internet)"#, options: .regularExpression) == nil { return true }
         return stems.contains { !(crowd && $0 == "acil") && b.contains($0) }
     }
 }

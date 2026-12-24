@@ -396,4 +396,6 @@ final class FakeModel: StyleModel, @unchecked Sendable {
         await b.send("Mert", "Başkana çıktım, bana hak verdi")
         #expect(b.lines[0].source == .template && b.lines[0].text == "Mert diyo ki: Başkana çıktım, bana hak verdi.")
     }
+    @Test(arguments: [("dedem öldü", true), ("Ahmet'in babası ölmüş", true), ("gülmekten öldüm", false), ("şu oldu", false), ("sonra güzel olmuş", false), ("telefonumun şarjı öldü", false)])
+    func olumHaberi(_ body: String, _ serious: Bool) { #expect(SeriousnessDetector.isSerious(body) == serious) }
 }

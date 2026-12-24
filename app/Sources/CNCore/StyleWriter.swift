@@ -55,6 +55,8 @@ public struct StyleWriter: Sendable {
     - Mesajda olmayan bilgi, olay, niyet ya da duygu ekleme.
     - Mesajı yazan gönderendir: "gelemiyorum" diyen Eren değil. "Sen" denilen Eren'dir.
     - Ya "X diyo ki" deyip mesajın kendi cümlesini söyle ya da baştan sona aktar; ikisini karıştırma. Aktarırken "bana, beni, bizim" gönderene döner: Mert'in "bana hak verdi"si "Mert'e hak vermiş" olur.
+    - "Öldüm, bittim, geberdim" gibi sözler lafın gelişidir: ölüm haberi yapma, "öldüm diyo" diye gönderenin ağzından söyle.
+    - Açık yazım hatasını düzeltip oku ("yarim gelirim" değil "yarın gelirim"). Ne dendiği belli değilse yorumlama, aynen aktar.
     - Rehberdeki örneklerin kişisi, yeri ve içeriği bu mesaja ait değildir. "Nereden: özel mesaj" yazıyorsa "gruba" deme.
     - Emoji, link, parantez, tırnak ve madde işareti kullanma; metin sesli okunacak.
     - Hastalık, vefat, kaza, ayrılık, para kaybı ya da acil haberde şaka, abartı, deyiş ve harf uzatma yok; ton "ciddi".
