@@ -385,4 +385,15 @@ final class FakeModel: StyleModel, @unchecked Sendable {
         let body = String(decoding: r.httpBody!, as: UTF8.self)
         #expect(body.contains("ephemeral") && body.contains("okuma") && !body.contains("gizli"))
     }
+    @Test(arguments: [("Mert gruba diyo ki 8'de buluşalım", "Mert diyo ki 8'de buluşalım"), ("Mert diyo ki 8'de buluşalım", "Mert diyo ki 8'de buluşalım")])
+    func ozelMesajGrupSanilmaz(_ said: String, _ heard: String) async throws {
+        let b = try Bench(FakeModel { _ in .init(read: true, text: said, tone: .notr) })
+        await b.send("Mert", "8'de buluşalım")
+        #expect(b.lines[0].text == heard)
+    }
+    @Test func kisilerKarisirsaKalipOkunur() async throws {
+        let b = try Bench(FakeModel { _ in .init(read: true, text: "Mert başkana çıkmış, bana hak vermiş", tone: .notr) })
+        await b.send("Mert", "Başkana çıktım, bana hak verdi")
+        #expect(b.lines[0].source == .template && b.lines[0].text == "Mert diyo ki: Başkana çıktım, bana hak verdi.")
+    }
 }
