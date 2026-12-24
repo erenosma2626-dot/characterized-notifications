@@ -3,6 +3,8 @@
 # Bir kez çalıştırmak yeter. Python yalnızca çeviri sırasında kullanılır, uygulamaya girmez.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Resmi sürüm kullanım kaydını Microsoft'a yollar (ADR-0009)
+export ORT_DISABLE_TELEMETRY=1
 VERSION=1.32.0
 OUT=app/vendor/engine
 mkdir -p "$OUT" .venvs

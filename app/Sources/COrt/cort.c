@@ -25,6 +25,9 @@ static char *failure(OrtStatus *st) {
 
 char *cort_load(const char *path) {
     if (api) return NULL;
+    // Resmi ONNX Runtime kullanim kaydini Microsoft'a yollar; DisableTelemetryEvents tek basina yetmiyor.
+    // Kutuphane yuklenmeden once kapatilmali.
+    setenv("ORT_DISABLE_TELEMETRY", "1", 1);
     void *lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     if (!lib) return copy(dlerror());
     const OrtApiBase *(*base)(void) = (const OrtApiBase *(*)(void))dlsym(lib, "OrtGetApiBase");
