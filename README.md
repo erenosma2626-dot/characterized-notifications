@@ -1,34 +1,53 @@
-# characterized-notifications
+# Kulaktan
 
-Mac'e gelen bildirimleri, seçilen bir **karakterin** ağzından tek cümleye çevirip **doğal Türkçe sesle** **AirPods**'a okuyan, küçük ve estetik bir macOS menü çubuğu uygulaması. Kişisel, ticari olmayan bir proje.
+Mac'e gelen bildirimleri, seçtiğin karakterin ağzından doğal Türkçe sesle AirPods'una okuyan küçük bir menü çubuğu uygulaması. Kişisel, ticari olmayan bir proje.
 
-> **Makara:** "Kanka, senin kız sana yürüme saati gelmiş; Elif akşam ne yapıyorsun diyor."
-> **Asistan:** "Patron, size kötü bir haberim var. Ahmet yarınki toplantıya katılamayacağını bildirdi."
+> **Makara:** "Kanka, Elif'in canı sıkılmış, akşam ne yapıyorsun diyor; top sende."
+> **Anlatıcı:** "Uzaklarda Modapark, sepette 500 TL indirimle kahramanımıza sesleniyordu."
 
-## Durum (24 Aralık 2026)
+## Kurulum
 
-| Aşama | Durum |
-|---|---|
-| Fizibilite + Python prototipi (Ekim 2026) | ✅ Bildirim DB'si okunuyor; 6 TTS kıyaslandı (EMA Lightning kazandı); Haiku katmanı yazıldı, Mac'te ölçülmedi |
-| Planlama ve dökümantasyon | ✅ `docs/` |
-| Uygulama (M0–M7) | ⏳ Claude Code bulut oturumu tarafından yapılacak |
+Apple Silicon Mac, macOS 15+, Command Line Tools ve `uv` yeter; Xcode gerekmez.
 
-## Nereden başlamalı
-
-| Kim | Dosya |
-|---|---|
-| Ajan (Claude Code) | [CLAUDE.md](CLAUDE.md) → [docs/00-index.md](docs/00-index.md) |
-| Eren | [docs/11-environment-setup.md](docs/11-environment-setup.md) → [docs/START_PROMPT.md](docs/START_PROMPT.md) |
-
-## Kısaca mimari
-
-```
-Bildirim DB'si → İzleyici → Ayrıştırıcı → Filtre ─┬─ hassas (OTP/banka) → Şablon ──────────┐
-                                                   └─ normal → Haiku 5.5 → Doğrulayıcı ──────┴→ Kuyruk → Yerel TTS → sadece AirPods
+```bash
+./scripts/build_app.sh
 ```
 
-Ayrıntı: [docs/03-architecture.md](docs/03-architecture.md).
+```bash
+open dist/Kulaktan.app
+```
 
-## Eski prototip
+İlk derleme ses motorunu da kurar. Sihirbaz izinleri ve karakter seçimini adım adım yaptırır. Tam Disk Erişimi yalnızca `Kulaktan.app`'e verilir.
+Uygulama her yeniden derlendiğinde imzası değişir; macOS izni unutursa listeden Kulaktan'ı silip yeniden eklemek gerekir.
 
-`steps/`, `lib/`: Ekim 2026 Python prototipi (M0'da `prototype/` altına taşınacak). Geçmiş ve ölçümler: [docs/10-history.md](docs/10-history.md).
+## Nasıl çalışır
+
+```
+Bildirim DB'si → İzleyici → Filtre ─┬─ kod / banka / şifre ──────→ Şablon ──┬→ EMA Lightning → yalnızca AirPods
+                                    └─ diğerleri → Haiku → Doğrulayıcı ─────┘
+                                       (izin verdiysen)     (tutmazsa şablon)
+```
+
+| Klasör | İçerik |
+|---|---|
+| `app/` | Swift uygulaması, komut satırı aracı (`cn-cli`), testler |
+| `evals/` | Uydurma test mesajları, ses ve cümle ölçümleri, uçtan uca test |
+| `scripts/` | Kurulum, paketleme, test |
+| `docs/` | Plan, kararlar; yapılanların özeti: [docs/journal/v1.md](docs/journal/v1.md) |
+| `prototype/` | Ekim 2026 Python denemeleri |
+
+## Testler
+
+```bash
+./scripts/check.sh
+```
+
+```bash
+python3 evals/e2e.py app/.build/release/cn-cli
+```
+
+Haiku'yu uydurma mesajlarla denemek için repo köküne `.env` (`ANTHROPIC_API_KEY=...`) koyup:
+
+```bash
+./scripts/eval_llm.sh --every 4
+```
