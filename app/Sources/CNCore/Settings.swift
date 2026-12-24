@@ -5,6 +5,9 @@ public struct CNSettings: Codable, Equatable, Sendable {
     public enum Engine: String, Codable, Sendable, CaseIterable { case templates, apple, claude }
     public enum AdPolicy: String, Codable, Sendable, CaseIterable { case skip, brief }
 
+    /// Otomatik mod: kimin okuyacağına tarz dosyası karar verir
+    public static let auto = "otomatik"
+
     public var characterId = "makara"
     public var personCharacters: [String: String] = [:]
     public var allowedApps: Set<String> = ["net.whatsapp.whatsapp", "com.apple.mobilesms", "com.apple.mail", "com.apple.ical",

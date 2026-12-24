@@ -222,3 +222,167 @@ struct SlowSpeaker: Speaker {
         #expect(r.line.source == .template && Date().timeIntervalSince(start) < 2)
     }
 }
+
+private func sampleGuide() throws -> StyleGuide {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../evals/golden/ornek-tarz.md")
+    return try #require(StyleGuide(markdown: String(contentsOf: file, encoding: .utf8)))
+}
+
+final class FakeModel: StyleModel, @unchecked Sendable {
+    let prompts = Box<[StylePrompt]>([])
+    let answer: @Sendable (StylePrompt) -> StyleReply
+    init(_ answer: @escaping @Sendable (StylePrompt) -> StyleReply) { self.answer = answer }
+    func complete(_ p: StylePrompt) async throws -> StyleReply { prompts.change { $0.append(p) }; return answer(p) }
+}
+
+@Suite struct Otomatik {
+    struct InstantSpeaker: Speaker {
+        let log = Box<[SpokenLine]>([])
+        func isReady() async -> Bool { true }
+        func speak(_ line: SpokenLine, character: CNCharacter, speed: Double) async -> Date? { log.change { $0.append(line) }; return Date() }
+    }
+    final class Bench {
+        let speaker = InstantSpeaker(), skipped = Box<[String]>([]), pipeline: Pipeline, base = Date()
+        var id: Int64 = 0
+        var lines: [SpokenLine] { speaker.log.value }
+        init(_ model: (any StyleModel)? = nil) throws {
+            var s = CNSettings()
+            s.characterId = CNSettings.auto
+            let skipped = skipped
+            pipeline = Pipeline(settings: s, composer: .init(writer: nil), style: StyleWriter(guide: try sampleGuide(), model: model), speaker: speaker, onSkip: { n, _ in skipped.change { $0.append(n.body) } })
+        }
+        func send(_ who: String?, _ body: String, _ group: String? = nil, at minute: Double = 0) async {
+            id += 1
+            await pipeline.ingest([CNNotification(recId: id, appId: "net.whatsapp.whatsapp", sender: who, group: group, body: body, deliveredAt: base.addingTimeInterval(minute * 60))])
+            await pipeline.waitUntilIdle()
+        }
+        func finish() async { await pipeline.finishTalks(); await pipeline.waitUntilIdle() }
+    }
+
+    @Test func dosyaOkunur() throws {
+        let g = try sampleGuide()
+        #expect(g.people.map(\.spokenName) == ["Mert", "Zeynep"] && g.people[0].notes.contains("yarış") && g.people[1].notes.isEmpty)
+        #expect(g.groups.count == 1 && g.groups[0].secret && g.groups[0].story)
+        #expect(g.course?.groups == ["Kimya Bölümü", "Kimya 1. Sınıf", "Kimya 2. Sınıf", "Duyurular"] && g.course?.keywords == ["organik", "kompleks"])
+        #expect(g.quiet == 180 && g.newTopic == 3600 && g.longGap == 900 && g.chattyLimit == 15 && g.defaultCharacter == "asistan")
+        #expect(!g.always.contains("Kaynak") && !g.always.contains("Düzeltmen") && !g.always.lowercased().contains("gizli tayfa"))
+        #expect(g.characters["makara"]?.contains("Tempo: Hızlı") == true && g.characters["makara"]?.contains("Sakin") == false)
+        #expect(StyleGuide(markdown: "alakasız bir metin") == nil)
+    }
+    @Test func seslendirme() throws {
+        #expect(try sampleGuide().pronounce("Ztn bi dk, ne oldugunu anladıgım gün") == "zaten bi dakika, ne olduğunu anladığım gün")
+    }
+    @Test(arguments: [("organikten soru var", true), ("Complex yapı", true), ("kompleksin notu", true), ("inorganik değil", false), ("yarın kim geliyor", false)])
+    func dersKelimesi(_ body: String, _ hit: Bool) throws { #expect(try (sampleGuide().keyword(in: body) != nil) == hit) }
+    @Test(arguments: [("Organik vizesi 5 Ocak 10.00'a alındı", true), ("Final notları açıklandı", true), ("Sınavda ne çıkar", false), ("vize ne zaman", false), ("bütün gün buradayım", false), ("Vize tarihi açıklandı, sorusu olan var mı?", true)])
+    func duyuruAyrimi(_ body: String, _ yes: Bool) { #expect(ExamDetector.mayBeAnnouncement(body) == yes) }
+
+    @Test func kisiyeGoreKarakter() async throws {
+        let b = try Bench()
+        await b.send("Mert", "naber")
+        await b.send("qx", "geldim")
+        await b.send("Tanımadık Biri", "selam")
+        await b.send("Mert", "babam hastanede")
+        #expect(b.lines.map(\.character) == ["makara", "makara", "asistan", "makara"])
+        #expect(b.lines[1].text.hasPrefix("Zeynep diyo ki") && !b.lines[1].text.contains("qx"))
+        #expect(b.lines[3].tone == .ciddi && b.lines[3].text.hasPrefix("Mert yazmış"))
+    }
+    @Test func adasArkadasSayilmaz() async throws {
+        let b = try Bench()
+        await b.send("Mert", "organik notu olan var mı", "Kimya 2. Sınıf")
+        #expect(b.lines.map(\.character) == ["asistan"])
+    }
+    @Test func gizliGrupAdiHicbirYerde() async throws {
+        let m = FakeModel { _ in .init(read: true, text: "Mert gizli tayfa grubuna yazmış", tone: .notr) }
+        let b = try Bench(m)
+        await b.send("Mert", "yarın kim geliyor", "gizli tayfa 🏴‍☠️🔥")
+        let p = m.prompts.value[0]
+        #expect(!(p.shared + p.specific + p.user).lowercased().contains("gizli tayfa"))
+        // Model adı bir şekilde söylese bile okunmaz
+        #expect(b.lines[0].source == .template && !b.lines[0].text.contains("tayfa") && b.lines[0].text.contains("gruba"))
+    }
+    @Test func dersKonusmasiOzetlenir() async throws {
+        let m = FakeModel { p in .init(read: true, text: p.user.contains("özeti") ? "organik konuşması bitti, not Drive'a yüklenmiş" : "2. sınıf grubunda organik notu soruyolar", tone: .notr) }
+        let b = try Bench(m)
+        await b.send("Ali Kaya", "yarın derse gelen var mı", "Kimya 2. Sınıf", at: 0)
+        await b.send("Ali Kaya", "organik notu olan var mı", "Kimya 2. Sınıf", at: 1)
+        for i in 0..<14 { await b.send("Ece Su", "mesaj no \(i)", "Kimya 2. Sınıf", at: 2 + Double(i) * 2) }
+        #expect(b.lines.count == 1 && b.skipped.value == ["yarın derse gelen var mı"])
+        await b.finish()
+        #expect(b.lines.count == 2 && b.lines[1].character == "asistan")
+        // 10 mesajlık hafızadan ayrı: konuşmanın başı da özete gider, soyadı gitmez
+        let last = try #require(m.prompts.value.last).user
+        #expect(last.contains("mesaj no 0") && last.contains("mesaj no 13") && last.contains("organik notu olan") && !last.contains("Kaya"))
+    }
+    @Test func ucDakikaSonraKendiliginden() async throws {
+        let b = try Bench()
+        await b.send("Ali", "organik notu olan var mı", "Kimya 2. Sınıf", at: -3.5)
+        await b.send("Ece", "bende var", "Kimya 2. Sınıf", at: -2.998)
+        try await Task.sleep(for: .milliseconds(900))
+        await b.pipeline.waitUntilIdle()
+        #expect(b.lines.count == 2 && b.lines[1].text.contains("bende var"))
+    }
+    @Test func sinavDuyurusuBeklemez() async throws {
+        let b = try Bench()
+        await b.send("Ali", "organik notu olan var mı", "Kimya 2. Sınıf", at: 0)
+        await b.send("Ece", "bende var", "Kimya 2. Sınıf", at: 1)
+        await b.send("Hoca", "Organik vizesi 5 Ocak 10.00'a alındı", "Kimya 2. Sınıf", at: 1.5)
+        #expect(b.lines.map(\.character) == ["asistan", "spiker"])
+        await b.send("Hoca", "Final notları açıklandı", "Duyurular", at: 2)
+        #expect(b.lines.last?.character == "spiker")
+        await b.finish()
+        #expect(b.lines.count == 4 && b.lines.last?.text.contains("bende var") == true)
+    }
+    @Test func modelOkumaDerseListeyeDuser() async throws {
+        let b = try Bench(FakeModel { _ in .init(read: false, text: "", tone: .notr) })
+        await b.send("Ali", "bu kompleks bi durum", "Kimya 2. Sınıf", at: 0)
+        await b.send("Ece", "bence de", "Kimya 2. Sınıf", at: 1)
+        await b.finish()
+        #expect(b.lines.isEmpty && b.skipped.value.count == 2)
+        // Sıradan mesajda model "okuma" dese bile okunur
+        await b.send("Mert", "naber", at: 2)
+        #expect(b.lines.count == 1)
+    }
+    @Test func hikayeDevamEder() async throws {
+        let m = FakeModel { p in .init(read: true, text: p.user.contains("bağla.") ? "işte sonra olay büyümüş" : "hoca özür dilemiş", tone: .notr) }
+        let b = try Bench(m)
+        await b.send("Mert", "Dün hocayla tartıştık", at: 0)
+        await b.send("Başkası", "araya giren", at: 1)
+        await b.send("Mert", "olay büyüdü", at: 2)
+        await b.send("Mert", "özür diledi", at: 3)
+        await b.send("Mert", "ev sahibi aradı", at: 40)
+        await b.send("Mert", "yeni gün", at: 140)
+        let u = m.prompts.value.map(\.user)
+        #expect(!u[0].contains("Devam:") && u[2].contains("Dün hocayla") && !u[2].contains("araya giren"))
+        #expect(u[2].contains("bağla.") && u[3].contains("işte sonra\" deme"))
+        #expect(u[4].contains("ara verip") && !u[5].contains("Devam:") && !u[5].contains("tartıştık"))
+        // Yeni başlayan konuda ad atlanırsa kod ekler, devam ederken eklemez
+        #expect(b.lines[0].text.hasPrefix("Mert yazmış, ") && b.lines[2].text == "işte sonra olay büyümüş")
+    }
+    @Test func cokKonusulduBirKere() async throws {
+        let m = FakeModel { _ in .init(read: true, text: "Mert gruba bi şey diyo", tone: .notr) }
+        let b = try Bench(m)
+        for i in 0..<20 { await b.send(i % 2 == 0 ? "Mert" : "Zeynep", "laf", "gizli tayfa 🔥", at: Double(i) * 0.5) }
+        #expect(m.prompts.value.indices.filter { m.prompts.value[$0].user.contains("Çok konuşuldu") } == [15])
+        await b.send("Mert", "laf", "gizli tayfa 🔥", at: 60)
+        #expect(m.prompts.value.last?.user.contains("Çok konuşuldu") == false)
+    }
+    @Test func kodHafizayaGirmez() async throws {
+        let m = FakeModel { _ in .init(read: true, text: "Mert selam diyo", tone: .notr) }
+        let b = try Bench(m)
+        await b.send("Mert", "Doğrulama kodunuz: 482915", at: 0)
+        await b.send("Mert", "selam", at: 1)
+        #expect(m.prompts.value.count == 1 && !m.prompts.value[0].user.contains("482915"))
+    }
+    @Test(arguments: [("oha Mert hastanedeymiş", Tone.ciddi), ("Mert hastanedeymiş", .notr), ("Mert hastanedeymiş offff", .ciddi)])
+    func ciddiHaberdeSakaOkunmaz(_ text: String, _ tone: Tone) async throws {
+        let b = try Bench(FakeModel { _ in .init(read: true, text: text, tone: tone) })
+        await b.send("Mert", "hastanedeyim")
+        #expect(b.lines[0].source == .template && b.lines[0].tone == .ciddi)
+    }
+    @Test func istekGovdesi() throws {
+        let r = try AnthropicWriter.styleRequest(.init(shared: "ortak", specific: "özel", user: "mesaj"), key: "gizli", endpoint: URL(string: "https://api.anthropic.com/v1/messages")!)
+        let body = String(decoding: r.httpBody!, as: UTF8.self)
+        #expect(body.contains("ephemeral") && body.contains("okuma") && !body.contains("gizli"))
+    }
+}

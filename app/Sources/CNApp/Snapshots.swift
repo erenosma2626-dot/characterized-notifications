@@ -17,6 +17,14 @@ import SwiftUI
             waiting.hasAccess = false
             waiting.history = []
             save(MenuView(model: waiting), "menu-izin-\(suffix)", dark, folder)
+            if let sampleStyle = CommandLine.arguments.last.flatMap({ try? String(contentsOfFile: $0, encoding: .utf8) }).flatMap(StyleGuide.init(markdown:)) {
+                let auto = sample()
+                auto.style = sampleStyle
+                auto.settings.characterId = CNSettings.auto
+                auto.skipped = [("Ali", "Yarın derse gelen var mı"), ("Ece", "Kantinde kim var")].map { CNNotification(appId: "net.whatsapp.whatsapp", sender: $0.0, group: "Kimya 2. Sınıf", body: $0.1) }
+                save(MenuView(model: auto, showSkipped: true), "menu-otomatik-\(suffix)", dark, folder)
+                save(CharactersTab(model: auto).frame(width: 560, height: 700), "ayar-otomatik-\(suffix)", dark, folder)
+            }
             for step in 0...5 { save(OnboardingView(model: sample(), step: step), "sihirbaz-\(step + 1)-\(suffix)", dark, folder) }
             save(CharactersTab(model: sample()).frame(width: 560, height: 560), "ayar-karakterler-\(suffix)", dark, folder)
             save(RulesTab(model: sample()).frame(width: 560, height: 760), "ayar-kurallar-\(suffix)", dark, folder)

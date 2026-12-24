@@ -19,6 +19,11 @@ import UserNotifications
     var problem: String?
     var engineReady = false
     var hasKey = false
+    var style: StyleGuide?
+    var styleProblem: String?
+    /// Tarz kuralları yüzünden okunmayanlar; diske yazılmaz
+    var skipped: [CNNotification] = []
+    @ObservationIgnored private var styleDate: Date?
     var onboarded: Bool { didSet { UserDefaults.standard.set(onboarded, forKey: "onboarded") } }
 
     static let bundleId = "com.erenosma.characterized-notifications"
@@ -34,7 +39,43 @@ import UserNotifications
         let saved = preview ? nil : UserDefaults.standard.data(forKey: "settings").flatMap { try? JSONDecoder().decode(CNSettings.self, from: $0) }
         settings = saved ?? CNSettings()
         onboarded = preview ? false : UserDefaults.standard.bool(forKey: "onboarded")
-        if !preview { start() }
+        if !preview {
+            style = StyleStore.load()
+            styleDate = StyleStore.modified()
+            start()
+        }
+    }
+
+    var isAuto: Bool { settings.characterId == CNSettings.auto && style != nil }
+
+    func importStyle(_ url: URL) {
+        guard let guide = StyleStore.replace(with: url) else { styleProblem = "Bu dosyada \"Kişiler\" ya da \"Gruplar\" bölümü bulamadım."; return }
+        style = guide
+        styleDate = StyleStore.modified()
+        styleProblem = nil
+        settings.characterId = CNSettings.auto
+        settingsChanged()
+    }
+    func editStyle() { NSWorkspace.shared.open(StyleStore.url) }
+
+    /// Dosya düzenlendiyse bir sonraki bildirimden önce yeni hali geçerli olur.
+    private func refreshStyle() async {
+        let date = StyleStore.modified()
+        guard date != styleDate else { return }
+        styleDate = date
+        // Yarım kaydedilmiş ya da bozulmuş dosya çalışan ayarı silmesin
+        guard let guide = StyleStore.load() else { styleProblem = "Tarz dosyası okunamadı, önceki hali kullanılıyor."; return }
+        style = guide
+        styleProblem = nil
+        await pipeline?.update(settings: effective, writer: writer, style: styleWriter)
+    }
+    private func ingest(_ n: [CNNotification]) async {
+        await refreshStyle()
+        await pipeline?.ingest(n)
+    }
+    private func addSkipped(_ n: CNNotification) {
+        skipped.insert(n, at: 0)
+        skipped = Array(skipped.filter { $0.deliveredAt > Date().addingTimeInterval(-86400) }.prefix(30))
     }
 
     var character: CNCharacter { CNCharacter.find(settings.characterId) }
@@ -63,7 +104,8 @@ import UserNotifications
                 }.value
                 let speaker = AirPodsSpeaker(engine: engine)
                 self.speaker = speaker
-                pipeline = Pipeline(settings: effective, composer: Composer(writer: writer), speaker: Tracker(inner: speaker, model: self),
+                pipeline = Pipeline(settings: effective, composer: Composer(writer: writer), style: styleWriter, speaker: Tracker(inner: speaker, model: self),
+                                    onSkip: { [weak self] n, reason in if reason == .style { Task { @MainActor in self?.addSkipped(n) } } },
                                     onRecord: { [weak self] record in Task { @MainActor in self?.add(record) } })
                 engineReady = true
                 watch()
@@ -72,12 +114,11 @@ import UserNotifications
     }
 
     private func watch() {
-        guard let pipeline else { return }
         watcher = Task.detached(priority: .utility) { [weak self] in
             await NotificationWatcher().run { [weak self] event in
                 switch event {
                 case .access(let ok): await self?.setAccess(ok)
-                case .notifications(let n): await pipeline.ingest(n)
+                case .notifications(let n): await self?.ingest(n)
                 case .failure: await self?.setProblem("Bildirimler okunamıyor. macOS güncellemesi veritabanının biçimini değiştirmiş olabilir.")
                 }
             }
@@ -100,6 +141,10 @@ import UserNotifications
         case .claude: apiKey.map { AnthropicWriter(key: $0) }
         }
     }
+    /// Uzun tarz rehberini yalnızca bulut modeli kaldırıyor; diğer seçeneklerde otomatik mod senin tarzında hazır kalıplarla konuşur.
+    private var styleWriter: StyleWriter? {
+        style.map { StyleWriter(guide: $0, model: settings.engine == .claude ? apiKey.map { AnthropicWriter(key: $0) } : nil) }
+    }
     var appleAvailability: AppleWriter.Availability { isPreview ? .ready : AppleWriter.availability }
 
     private func loadKeyIfNeeded() {
@@ -119,8 +164,8 @@ import UserNotifications
         UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: "settings")
         loadKeyIfNeeded()
         if settings.paused { Task { await speaker?.stop() } }
-        let s = effective, w = writer
-        Task { await pipeline?.update(settings: s, writer: w) }
+        let s = effective, w = writer, st = styleWriter
+        Task { await pipeline?.update(settings: s, writer: w, style: st) }
     }
 
     func saveKey(_ key: String) {

@@ -1,5 +1,6 @@
 import CNCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Bindable var model: AppModel
@@ -19,6 +20,7 @@ struct CharactersTab: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
+                StyleCard(model: model)
                 ForEach(CNCharacter.all) { c in
                     CharacterCard(character: c, selected: c.id == model.settings.characterId) { model.settings.characterId = c.id } listen: { model.preview(c) }
                 }
@@ -31,6 +33,34 @@ struct CharactersTab: View {
             }
             .padding(20)
         }
+    }
+}
+
+struct StyleCard: View {
+    @Bindable var model: AppModel
+    @State private var picking = false
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "wand.and.stars").font(.title2).foregroundStyle(.tint).frame(width: 42)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Otomatik").font(.headline)
+                Text(model.styleProblem ?? model.style.map { "Tarz dosyan: \($0.description)" } ?? "Tarz dosyanı seç; kimin, nasıl okuyacağına ona göre karar vereyim.")
+                    .font(.callout).foregroundStyle(model.styleProblem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange)).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button(model.style == nil ? "Dosya seç…" : "Değiştir…") { picking = true }
+                    if model.style != nil {
+                        Button("Düzenle") { model.editStyle() }
+                        if !model.isAuto { Button("Otomatiğe geç") { model.settings.characterId = CNSettings.auto } }
+                    }
+                }
+                .controlSize(.small).padding(.top, 4)
+            }
+            Spacer(minLength: 0)
+            if model.isAuto { Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint) }
+        }
+        .padding(12)
+        .background(model.isAuto ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.plainText, UTType(filenameExtension: "md") ?? .plainText]) { if case .success(let url) = $0 { model.importStyle(url) } }
     }
 }
 
@@ -145,7 +175,7 @@ struct EnginePicker: View {
 
     private var apple: String {
         switch model.appleAvailability {
-        case .ready: "Bedava. Karakter mesajı kendi girişiyle okur, mesajın Mac'inden çıkmaz."
+        case .ready: "Bedava. Karakter mesajı kendi girişiyle okur, mesajın Mac'inden çıkmaz." + (model.isAuto ? " Otomatik modda hazır kalıplar kullanılır." : "")
         case .needsMacOS26: "macOS 26 veya üstü gerekiyor."
         case .turnedOff: "Önce Sistem Ayarları'ndan Apple Intelligence'ı aç."
         case .downloading: "macOS modeli henüz indiriyor, biraz sonra dene."

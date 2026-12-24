@@ -11,8 +11,9 @@ public struct AnthropicWriter: LineWriter {
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
     public struct Usage: Sendable, Equatable {
         public let input, output: Int
-        /// Haiku 5.5: 1M token başına $0.10 girdi, $0.50 çıktı
-        public var cost: Double { Double(input) * 0.10e-6 + Double(output) * 0.50e-6 }
+        public var cacheWrite = 0, cacheRead = 0
+        /// Haiku 5.5: 1M token başına $0.10 girdi, $0.50 çıktı; önbelleğe yazma $0.125, okuma $0.01
+        public var cost: Double { Double(input) * 0.10e-6 + Double(output) * 0.50e-6 + Double(cacheWrite) * 0.125e-6 + Double(cacheRead) * 0.01e-6 }
     }
 
     public static let model = "claude-haiku-5-5"
@@ -73,6 +74,24 @@ public struct AnthropicWriter: LineWriter {
             "system": Self.system(for: character),
             "messages": [["role": "user", "content": Self.describe(batch)]],
         ]
+        return try Self.post(body, key: key, endpoint: endpoint)
+    }
+
+    static func styleRequest(_ p: StylePrompt, key: String, endpoint: URL) throws -> URLRequest {
+        let schema: [String: Any] = [
+            "type": "object", "required": ["karar", "cumle", "ton"], "additionalProperties": false,
+            "properties": ["karar": ["type": "string", "enum": ["oku", "okuma"]], "cumle": ["type": "string"], "ton": ["type": "string", "enum": Tone.allCases.map(\.rawValue)]],
+        ]
+        let body: [String: Any] = [
+            "model": model, "max_tokens": 300, "thinking": ["type": "disabled"],
+            "output_config": ["effort": "low", "format": ["type": "json_schema", "schema": schema]],
+            "system": [["type": "text", "text": p.shared, "cache_control": ["type": "ephemeral"]], ["type": "text", "text": p.specific]],
+            "messages": [["role": "user", "content": p.user]],
+        ]
+        return try post(body, key: key, endpoint: endpoint)
+    }
+
+    private static func post(_ body: [String: Any], key: String, endpoint: URL) throws -> URLRequest {
         var r = URLRequest(url: endpoint, timeoutInterval: 5)
         r.httpMethod = "POST"
         r.setValue(key, forHTTPHeaderField: "x-api-key")
@@ -82,20 +101,20 @@ public struct AnthropicWriter: LineWriter {
         return r
     }
 
-    static func parse(_ data: Data) throws -> (cumle: String, ton: Tone, usage: Usage) {
+    static func parse(_ data: Data) throws -> (cumle: String, ton: Tone, read: Bool, usage: Usage) {
         struct Response: Decodable {
             struct Block: Decodable { let type: String; let text: String? }
-            struct Tokens: Decodable { let input_tokens, output_tokens: Int }
+            struct Tokens: Decodable { let input_tokens, output_tokens: Int; let cache_creation_input_tokens, cache_read_input_tokens: Int? }
             let content: [Block]
             let stop_reason: String?
             let usage: Tokens
         }
-        struct Line: Decodable { let cumle: String; let ton: Tone }
+        struct Line: Decodable { let karar: String?; let cumle: String; let ton: Tone }
         guard let r = try? JSONDecoder().decode(Response.self, from: data) else { throw LLMError.badResponse }
         if r.stop_reason == "refusal" { throw LLMError.refused }
         guard let text = r.content.first(where: { $0.type == "text" })?.text,
               let line = try? JSONDecoder().decode(Line.self, from: Data(text.utf8)) else { throw LLMError.badResponse }
-        return (line.cumle, line.ton, Usage(input: r.usage.input_tokens, output: r.usage.output_tokens))
+        return (line.cumle, line.ton, line.karar != "okuma", Usage(input: r.usage.input_tokens, output: r.usage.output_tokens, cacheWrite: r.usage.cache_creation_input_tokens ?? 0, cacheRead: r.usage.cache_read_input_tokens ?? 0))
     }
 
     public func write(_ batch: [CNNotification], character: CNCharacter) async throws -> SpokenLine {
@@ -109,6 +128,22 @@ public struct AnthropicWriter: LineWriter {
                 let out = try Self.parse(data)
                 onUsage(out.usage)
                 return SpokenLine(text: TurkishText.collapse(out.cumle), tone: out.ton, source: .llm, character: character.id)
+            } catch LLMError.badResponse where attempt == 0 { continue }
+        }
+        throw LLMError.badResponse
+    }
+}
+
+extension AnthropicWriter: StyleModel {
+    public func complete(_ prompt: StylePrompt) async throws -> StyleReply {
+        let request = try Self.styleRequest(prompt, key: key, endpoint: endpoint)
+        for attempt in 0..<2 {
+            let (data, status) = try await transport(request)
+            guard status == 200 else { throw LLMError.http(status) }
+            do {
+                let out = try Self.parse(data)
+                onUsage(out.usage)
+                return StyleReply(read: out.read, text: out.cumle, tone: out.ton)
             } catch LLMError.badResponse where attempt == 0 { continue }
         }
         throw LLMError.badResponse

@@ -17,6 +17,7 @@ struct MenuIcon: View {
 struct MenuView: View {
     @Bindable var model: AppModel
     @State private var expanded: UUID?
+    @State var showSkipped = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -52,6 +53,21 @@ struct MenuView: View {
                 Button("İzni ver") { show("onboarding") }.buttonStyle(.borderedProminent).frame(maxWidth: .infinity)
             }
 
+            if model.style != nil {
+                Button { model.settings.characterId = CNSettings.auto } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "wand.and.stars").foregroundStyle(model.isAuto ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        Text("Otomatik").fontWeight(model.isAuto ? .semibold : .regular)
+                        Text("Kişiye göre değişir").font(.caption).foregroundStyle(.secondary)
+                        Spacer(minLength: 0)
+                        if model.isAuto { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                    }
+                    .padding(.vertical, 8).padding(.horizontal, 10)
+                    .background(model.isAuto ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(model.isAuto ? .isSelected : [])
+            }
             HStack(spacing: 8) {
                 ForEach(CNCharacter.all) { c in
                     let on = c.id == model.settings.characterId
@@ -77,6 +93,27 @@ struct MenuView: View {
                     VStack(spacing: 2) { ForEach(model.history) { row($0) } }
                 }
                 .frame(height: min(CGFloat(model.history.count) * 34 + (expanded == nil ? 0 : 44), 220))
+            }
+            if model.isAuto, !model.skipped.isEmpty {
+                Button { withAnimation(.snappy) { showSkipped.toggle() } } label: {
+                    HStack { Text("Okumadıklarım (\(model.skipped.count))"); Spacer(); Image(systemName: showSkipped ? "chevron.down" : "chevron.right") }
+                        .font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if showSkipped {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(Array(model.skipped.enumerated()), id: \.offset) { _, n in
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text([n.sender, n.group].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    Text(n.body).font(.callout).lineLimit(2)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                    }
+                    .frame(height: min(CGFloat(model.skipped.count) * 46, 160))
+                }
             }
             Divider()
             HStack {

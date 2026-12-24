@@ -29,6 +29,15 @@ final class Meter: @unchecked Sendable {
     func add(_ u: AnthropicWriter.Usage) { lock.withLock { total += u.cost } }
 }
 
+/// Modele gidecek metni gösterir, hiçbir yere göndermez.
+struct PromptPrinter: StyleModel {
+    func complete(_ p: StylePrompt) async throws -> StyleReply {
+        if args.contains("--full") { print("=== ORTAK\n\(p.shared)") }
+        print("=== ÖZEL\n\(p.specific)\n=== MESAJ\n\(p.user)\n")
+        throw CancellationError()
+    }
+}
+
 func printRecord(_ r: ReadingRecord) {
     let e = JSONEncoder()
     e.outputFormatting = [.sortedKeys]
@@ -105,6 +114,28 @@ case "eval":
         print("# \(total) cümle | doğrulamadan geçmeyen \(bad) | hata \(failed) | p50 \(Int(times[times.count / 2] * 1000)) ms | p95 \(Int(times[times.count * 95 / 100] * 1000)) ms | $\(String(format: "%.5f", usage.cost)) (cümle başına $\(String(format: "%.6f", usage.cost / Double(times.count))))")
     }
 
+case "style":
+    // Tarz dosyasını dener: `style --file tarz.md [--chat sohbet.jsonl] [--show-prompt]`. Anahtar yoksa hazır kalıplar konuşur.
+    guard let file = option("file"), let guide = StyleGuide(markdown: try String(contentsOfFile: file, encoding: .utf8)) else { fail("style --file tarz.md [--chat sohbet.jsonl]") }
+    print("# \(guide.description) | varsayılan \(guide.defaultCharacter) | yeni konu \(Int(guide.newTopic / 60)) dk, uzun ara \(Int(guide.longGap / 60)) dk, sessizlik \(Int(guide.quiet / 60)) dk, çok konuşuldu \(guide.chattyLimit)")
+    guard let chat = option("chat") else { break }
+    struct Turn: Decodable { let dk: Double; let kim: String?; let grup: String?; let mesaj: String }
+    let turns = try String(contentsOfFile: chat, encoding: .utf8).split(separator: "\n").map { try JSONDecoder().decode(Turn.self, from: Data($0.utf8)) }
+    let usage = Meter(), start = Date()
+    let writer = StyleWriter(guide: guide, model: args.contains("--show-prompt") ? PromptPrinter() : ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"].map { AnthropicWriter(key: $0, onUsage: { usage.add($0) }) })
+    var s = CNSettings()
+    s.characterId = CNSettings.auto
+    let pipeline = Pipeline(settings: s, composer: Composer(writer: nil), style: writer, speaker: FileSpeaker(engine: nil, folder: URL(fileURLWithPath: ".")),
+                            onSkip: { print("   · \($0.recId) okunmadı (\($1.rawValue)): \($0.body)") },
+                            onRecord: { r in print("\(r.metadata.recId)\t\(r.metadata.character)\t\(r.metadata.writeMs) ms\t\(r.metadata.fallback ?? "")\t\(r.line.text)") })
+    for (i, t) in turns.enumerated() {
+        await pipeline.ingest([CNNotification(recId: Int64(i + 1), appId: "net.whatsapp.whatsapp", sender: t.kim, group: t.grup, body: t.mesaj, deliveredAt: start.addingTimeInterval(t.dk * 60))])
+        await pipeline.waitUntilIdle()
+    }
+    await pipeline.finishTalks()
+    await pipeline.waitUntilIdle()
+    if usage.cost > 0 { print("# $\(String(format: "%.5f", usage.cost))") }
+
 case "count":
     do { print("kayıt sayısı: \(try NotificationDatabase(path: option("db") ?? NotificationDatabase.systemPath).count())") }
     catch DatabaseError.noAccess { fail("Bildirim veritabanına erişim yok (Tam Disk Erişimi gerekli).") }
@@ -129,5 +160,5 @@ case "watch":
     task.cancel()
     await pipeline.waitUntilIdle()
 
-default: print("komutlar: say, normalize, template, bench, count, watch, --version")
+default: print("komutlar: say, normalize, template, bench, eval, style, count, watch, --version")
 }

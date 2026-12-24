@@ -36,6 +36,12 @@ Cümleleri kimin kuracağını ayarlardan seçersin:
 | Apple'ın yerel modeli (macOS 26+) | Bedava | Mac'inde kalır |
 | Claude Haiku | API ücreti | Anthropic |
 
+**Otomatik mod:** Kişiye, gruba ve konuya göre karakteri kendisi seçer. Kurallar senin yazdığın bir tarz dosyasından gelir (Ayarlar → Karakterler → Dosya seç). Biçimi görmek için [örnek dosyaya](evals/golden/ornek-tarz.md) bak, denemek için:
+
+```bash
+app/.build/release/cn-cli style --file evals/golden/ornek-tarz.md --chat evals/golden/ornek-sohbet.jsonl
+```
+
 | Klasör | İçerik |
 |---|---|
 | `app/` | Swift uygulaması, komut satırı aracı (`cn-cli`), testler |

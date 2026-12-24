@@ -47,13 +47,14 @@ public enum AdDetector {
 
 /// Ciddi haber sözlüğü. LLM kapalıyken tonu bu belirler; açıkken de ikinci emniyet olarak kullanılır.
 public enum SeriousnessDetector {
-    static let stems = ["hastane", "vefat", "kaybettik", "oldu haberi", "cenaze", "bassagligi", "basiniz sagolsun", "kaza ", "kaza gecir", "kazasi", "ambulans", "acil",
+    static let stems = ["hastane", "vefat", "kaybettik", "oldu haberi", "cenaze", "bassagligi", "basiniz sagolsun", "kaza ", "kaza gecir", "kazasi", "ambulans", "acil", "hemen ara",
                         "ameliyat", "yogun bakim", "kanser", "deprem", "yangin", "dolandir", "calindi", "intihar", "kalp krizi", "felc", "isten cikar",
                         "ayrilalim", "ayrilmak ist", "bitti aramiz", "kotu haber", "fenalas", "bayildi", "mekani cennet", "rahmetli", "hayatini kaybet", "tahlil sonuc"]
 
-    public static func isSerious(_ body: String) -> Bool {
+    /// `crowd`: kalabalık ders grubunda "acil not lazım" acil haber sayılmaz.
+    public static func isSerious(_ body: String, crowd: Bool = false) -> Bool {
         let b = TurkishText.fold(body) + " "
-        return stems.contains(where: b.contains)
+        return stems.contains { !(crowd && $0 == "acil") && b.contains($0) }
     }
 }
 

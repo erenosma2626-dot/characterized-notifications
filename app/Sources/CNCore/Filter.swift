@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Decision: Equatable, Sendable {
-    public enum Reason: String, Sendable { case paused, appNotAllowed, blocked, groupsOff, ad, duplicate, quietHours, empty }
+    public enum Reason: String, Sendable { case paused, appNotAllowed, blocked, groupsOff, ad, duplicate, quietHours, empty, style }
     case read
     case skip(Reason)
 }
