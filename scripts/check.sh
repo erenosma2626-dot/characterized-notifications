@@ -7,4 +7,10 @@ if [ "$(uname -s)" = Darwin ] && [ "$(xcode-select -p)" = /Library/Developer/Com
   export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
 fi
 swift build
-swift test
+# Command Line Tools'ta SwiftPM test makrolarının eklentisini her zaman bulamıyor; yolu açıkça verilir.
+PLUGINS=/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
+if [ -n "${SDKROOT:-}" ] && [ -d "$PLUGINS" ]; then
+  swift test -Xswiftc -plugin-path -Xswiftc "$PLUGINS"
+else
+  swift test
+fi
