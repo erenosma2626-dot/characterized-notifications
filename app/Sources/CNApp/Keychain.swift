@@ -3,11 +3,11 @@ import Security
 
 /// API anahtarı yalnızca Anahtar Zinciri'nde durur.
 enum Keychain {
-    private static let query: [String: Any] = [
+    private static var query: [String: Any] { [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: "com.erenosma.characterized-notifications",
-        kSecAttrAccount as String: "anthropic-api-key",
-    ]
+        kSecAttrAccount as String: "anthropic-api-key"
+    ] }
 
     static func read() -> String? {
         var q = query, out: CFTypeRef?

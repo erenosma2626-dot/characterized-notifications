@@ -7,6 +7,12 @@ public struct AudioRoute: Equatable, Sendable {
     public let name: String
     public let isAirPods: Bool
 
+    public init(deviceId: AudioDeviceID, name: String, isAirPods: Bool) {
+        self.deviceId = deviceId
+        self.name = name
+        self.isAirPods = isAirPods
+    }
+
     public static func current() -> AudioRoute? {
         var id = AudioDeviceID(0)
         var size = UInt32(MemoryLayout<AudioDeviceID>.size)

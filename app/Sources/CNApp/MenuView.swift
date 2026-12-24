@@ -95,7 +95,7 @@ struct MenuView: View {
     private func row(_ r: ReadingRecord) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                Text(r.date, format: .dateTime.hour().minute()).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(verbatim: r.date.formatted(Date.VerbatimFormatStyle(format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)" as Date.FormatString, timeZone: .current, calendar: .current))).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 Text(r.sender).lineLimit(1)
                 Text(AppCatalog.name(for: r.metadata.app)).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
                 Spacer(minLength: 0)

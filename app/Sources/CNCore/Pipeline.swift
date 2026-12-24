@@ -20,12 +20,32 @@ public struct ReadingRecord: Sendable, Identifiable {
         public var fallback: String?
         public var writeMs, totalMs: Int
         public var spoken: Bool
+
+        public init(recId: Int64, app: String, character: String, tone: String, source: String, count: Int, fallback: String?, writeMs: Int, totalMs: Int, spoken: Bool) {
+            self.recId = recId
+            self.app = app
+            self.character = character
+            self.tone = tone
+            self.source = source
+            self.count = count
+            self.fallback = fallback
+            self.writeMs = writeMs
+            self.totalMs = totalMs
+            self.spoken = spoken
+        }
     }
     public let id = UUID()
     public let date: Date
     public let sender: String
     public let line: SpokenLine
     public let metadata: Metadata
+
+    public init(date: Date, sender: String, line: SpokenLine, metadata: Metadata) {
+        self.date = date
+        self.sender = sender
+        self.line = line
+        self.metadata = metadata
+    }
 }
 
 /// Cümleyi kurar: hassassa yerel şablon, değilse LLM + doğrulama, olmazsa yine şablon.

@@ -12,7 +12,7 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             content.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, 36)
             HStack {
-                if step > 0 { Button("Geri") { step -= 1 } }
+                Button("Geri") { step -= 1 }.opacity(step > 0 ? 1 : 0).disabled(step == 0)
                 Spacer()
                 HStack(spacing: 6) {
                     ForEach(0...last, id: \.self) { Circle().fill($0 == step ? AnyShapeStyle(model.character.color) : AnyShapeStyle(.quaternary)).frame(width: 7, height: 7) }

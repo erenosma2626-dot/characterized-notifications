@@ -66,7 +66,7 @@ struct RulesTab: View {
                     }
                 }
                 HStack {
-                    TextField("Kişi veya grup adı", text: $name).labelsHidden()
+                    TextField("", text: $name, prompt: Text("Kişi veya grup adı")).labelsHidden().textFieldStyle(.roundedBorder)
                     Picker("", selection: $choice) {
                         Text("Hiç okuma").tag("never")
                         Text("Her zaman oku").tag("always")
@@ -76,7 +76,7 @@ struct RulesTab: View {
                     .labelsHidden().fixedSize()
                     Button("Ekle", action: add).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-            } header: { Text("Kişiler ve gruplar") } footer: { Text("Adı bildirimde göründüğü gibi yaz.").foregroundStyle(.secondary) }
+            } header: { Text("Kişiler ve gruplar") } footer: { Text("Adı bildirimde göründüğü gibi yaz.").foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) }
             Section("Zaman") {
                 Toggle("Sessiz saatler", isOn: $model.settings.quietHoursEnabled)
                 if model.settings.quietHoursEnabled {
@@ -114,11 +114,11 @@ struct CloudTab: View {
             Section {
                 Toggle("Cümleleri Claude yazsın", isOn: $model.settings.cloudEnabled).disabled(!model.hasKey && !model.settings.cloudEnabled)
                 HStack {
-                    SecureField(model.hasKey ? "Anahtar kayıtlı" : "Anthropic API anahtarı", text: $key)
+                    SecureField("", text: $key, prompt: Text(model.hasKey ? "Anahtar kayıtlı, değiştirmek için yaz" : "Anthropic API anahtarı")).labelsHidden().textFieldStyle(.roundedBorder)
                     Button("Kaydet") { model.saveKey(key); key = "" }.disabled(key.isEmpty)
                 }
             } footer: {
-                Text("Açıkken mesajların Anthropic'e gider ve karakterler gerçekten kendi cümlelerini kurar. Kapalıyken hiçbir şey Mac'inden çıkmaz; karakterler hazır kalıplarla konuşur.").foregroundStyle(.secondary)
+                Text("Açıkken mesajların Anthropic'e gider ve karakterler gerçekten kendi cümlelerini kurar. Kapalıyken hiçbir şey Mac'inden çıkmaz; karakterler hazır kalıplarla konuşur.").foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             }
             Section("Her durumda Mac'inde kalanlar") {
                 Label("Doğrulama kodları ve şifreler", systemImage: "key")

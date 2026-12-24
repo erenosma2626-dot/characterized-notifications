@@ -22,6 +22,13 @@ struct FileSpeaker: Speaker {
     }
 }
 
+final class Meter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var total = 0.0
+    var cost: Double { lock.withLock { total } }
+    func add(_ u: AnthropicWriter.Usage) { lock.withLock { total += u.cost } }
+}
+
 func printRecord(_ r: ReadingRecord) {
     let e = JSONEncoder()
     e.outputFormatting = [.sortedKeys]
@@ -60,6 +67,36 @@ case "bench":
     }
     ms.sort()
     print("20 cümle, \(String(format: "%.1f", seconds)) sn ses | p50 \(Int(ms[10])) ms | p95 \(Int(ms[18])) ms | gerçek zamanın \(String(format: "%.0f", seconds * 1000 / ms.reduce(0, +))) katı")
+
+case "eval":
+    // Gerçek Haiku çağrısı yapar. Anahtar ANTHROPIC_API_KEY ortam değişkeninden gelir ve hiçbir yere yazılmaz.
+    guard let key = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"], let file = option("golden") else { fail("eval --golden dosya.jsonl (ANTHROPIC_API_KEY gerekli)") }
+    struct Item: Decodable { let id, appId, sender, body, category, sensitive: String; let group: String?; let serious: Bool }
+    let items = try String(contentsOfFile: file, encoding: .utf8).split(separator: "\n").map { try JSONDecoder().decode(Item.self, from: Data($0.utf8)) }
+        .filter { $0.sensitive == "normal" && $0.category != "medya" }
+    let usage = Meter()
+    let writer = AnthropicWriter(key: key, onUsage: { usage.add($0) })
+    let step = Int(option("every") ?? "1") ?? 1
+    var times: [Double] = [], bad = 0, failed = 0, total = 0
+    for c in CNCharacter.all where option("character") == nil || option("character") == c.id {
+        for (i, item) in items.enumerated() where i % step == 0 {
+            let n = CNNotification(appId: item.appId, sender: item.sender, group: item.group, body: item.body)
+            total += 1
+            let t = Date()
+            do {
+                let line = try await writer.write([n], character: c)
+                times.append(Date().timeIntervalSince(t))
+                let problems = FactValidator.problems(line, for: [n]).map(\.rawValue)
+                bad += problems.isEmpty ? 0 : 1
+                print("\(item.id)\t\(c.id)\t\(line.tone.rawValue)\t\(problems.joined(separator: "+"))\t\(item.body)\t\(line.text)")
+            } catch { failed += 1; print("\(item.id)\t\(c.id)\tHATA\t\(error)") }
+            if usage.cost > 0.15 { fail("Tek koşu bütçesi (0.15 $) doldu, durduruldu.") }
+        }
+    }
+    times.sort()
+    if !times.isEmpty {
+        print("# \(total) cümle | doğrulamadan geçmeyen \(bad) | hata \(failed) | p50 \(Int(times[times.count / 2] * 1000)) ms | p95 \(Int(times[times.count * 95 / 100] * 1000)) ms | $\(String(format: "%.5f", usage.cost)) (cümle başına $\(String(format: "%.6f", usage.cost / Double(times.count))))")
+    }
 
 case "count":
     do { print("kayıt sayısı: \(try NotificationDatabase(path: option("db") ?? NotificationDatabase.systemPath).count())") }

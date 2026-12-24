@@ -51,7 +51,7 @@ import UserNotifications
 
     private func start() {
         route = AudioRoute.current()
-        monitor = AudioRouteMonitor { route in Task { @MainActor [weak self] in self?.routeChanged(route) } }
+        monitor = AudioRouteMonitor { [weak self] route in Task { @MainActor in self?.routeChanged(route) } }
         if settings.cloudEnabled { apiKey = Keychain.read(); hasKey = apiKey != nil }
         Task {
             do {
@@ -62,9 +62,8 @@ import UserNotifications
                 }.value
                 let speaker = AirPodsSpeaker(engine: engine)
                 self.speaker = speaker
-                pipeline = Pipeline(settings: effective, composer: Composer(writer: writer), speaker: Tracker(inner: speaker, model: self)) { record in
-                    Task { @MainActor [weak self] in self?.add(record) }
-                }
+                pipeline = Pipeline(settings: effective, composer: Composer(writer: writer), speaker: Tracker(inner: speaker, model: self),
+                                    onRecord: { [weak self] record in Task { @MainActor in self?.add(record) } })
                 engineReady = true
                 watch()
             } catch { problem = "\(error)" }
@@ -74,7 +73,7 @@ import UserNotifications
     private func watch() {
         guard let pipeline else { return }
         watcher = Task.detached(priority: .utility) { [weak self] in
-            await NotificationWatcher().run { event in
+            await NotificationWatcher().run { [weak self] event in
                 switch event {
                 case .access(let ok): await self?.setAccess(ok)
                 case .notifications(let n): await pipeline.ingest(n)
