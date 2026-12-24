@@ -15,7 +15,7 @@ Kulaktan, macOS için küçük bir menü çubuğu uygulaması. Bildirimin gelir,
 
 ## Otomatik mod: senin tarzınla
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-otomatik-koyu.png"><img align="right" width="300" src="docs/images/menu-otomatik-acik.png" alt="Otomatik mod açıkken menü"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-otomatik-koyu.png"><img align="right" width="240" src="docs/images/menu-otomatik-acik.png" alt="Otomatik mod açıkken menü"></picture>
 
 Nasıl konuştuğunu bir dosyaya yazarsın, Kulaktan gerisini kendisi seçer:
 
@@ -30,8 +30,6 @@ Dosyanın biçimi için [örnek tarz dosyasına](evals/golden/ornek-tarz.md) bak
 
 ## Cümleyi kim kuruyor, mesajın nereye gidiyor?
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ayar-gizlilik-koyu.png"><img align="right" width="340" src="docs/images/ayar-gizlilik-acik.png" alt="Cümleleri kimin kuracağını seçtiğin ayar ekranı"></picture>
-
 | Seçenek | Ücret | Mesajın |
 |---|---|---|
 | Hazır kalıplar (varsayılan) | Bedava | Mac'inde kalır |
@@ -42,8 +40,6 @@ Dosyanın biçimi için [örnek tarz dosyasına](evals/golden/ornek-tarz.md) bak
 - Doğrulama kodu, şifre ve banka mesajları hiçbir modele gönderilmez.
 - Claude ile otomatik modda tarz dosyanın ilgili bölümleri de her istekte Anthropic'e gider.
 - Modelin cümlesi denetlenir: sayı değişmişse ya da kötü habere espri katılmışsa hazır kalıp okunur.
-
-<br clear="right">
 
 ## Nasıl çalışıyor
 
