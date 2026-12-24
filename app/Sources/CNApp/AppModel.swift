@@ -111,6 +111,7 @@ import UserNotifications
         apiKey = k.isEmpty ? nil : k
         hasKey = !k.isEmpty
         settings.cloudEnabled = hasKey
+        settingsChanged()  // anahtar değişti ama ayar aynı kaldıysa da yeni anahtar kullanılsın
     }
 
     private func add(_ r: ReadingRecord) {
