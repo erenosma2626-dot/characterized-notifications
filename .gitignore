@@ -38,3 +38,8 @@ notifications*.csv
 # Adım 3: model başına sanal ortamlar ve indirilen kaynak kodlar
 .venvs/
 .tts_src/
+
+# Swift derlemesi ve indirilen ses motoru
+/app/.build/
+/app/vendor/
+/dist/
