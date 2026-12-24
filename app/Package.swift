@@ -13,4 +13,11 @@ var targets: [Target] = [
     .testTarget(name: "CNEngineTests", dependencies: ["CNCore", "CNSpeech", "CNLLM", "CNWatcher", "CSQLite"]),
 ]
 
+#if os(macOS)
+targets += [
+    .target(name: "CNAudio", dependencies: ["CNCore", "CNSpeech"]),
+    .executableTarget(name: "CNApp", dependencies: ["CNCore", "CNSpeech", "CNLLM", "CNWatcher", "CNAudio"]),
+]
+#endif
+
 let package = Package(name: "CharacterizedNotifications", platforms: [.macOS(.v15)], targets: targets)

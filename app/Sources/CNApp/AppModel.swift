@@ -1,0 +1,164 @@
+import AppKit
+import CNAudio
+import CNCore
+import CNLLM
+import CNSpeech
+import CNWatcher
+import Observation
+import ServiceManagement
+import UserNotifications
+
+@MainActor @Observable final class AppModel {
+    enum Status { case loading, noEngine, noAccess, paused, noAirPods, speaking, ready }
+
+    var settings: CNSettings { didSet { if settings != oldValue { settingsChanged() } } }
+    var history: [ReadingRecord] = []
+    var hasAccess = false
+    var route: AudioRoute?
+    var speaking = false
+    var problem: String?
+    var engineReady = false
+    var hasKey = false
+    var onboarded: Bool { didSet { UserDefaults.standard.set(onboarded, forKey: "onboarded") } }
+
+    static let bundleId = "com.erenosma.characterized-notifications"
+    @ObservationIgnored private var speaker: AirPodsSpeaker?
+    @ObservationIgnored private var pipeline: Pipeline?
+    @ObservationIgnored private var watcher: Task<Void, Never>?
+    @ObservationIgnored private var monitor: AudioRouteMonitor?
+    @ObservationIgnored private var apiKey: String?
+    @ObservationIgnored let isPreview: Bool
+
+    init(preview: Bool = false) {
+        isPreview = preview
+        let saved = preview ? nil : UserDefaults.standard.data(forKey: "settings").flatMap { try? JSONDecoder().decode(CNSettings.self, from: $0) }
+        settings = saved ?? CNSettings()
+        onboarded = preview ? false : UserDefaults.standard.bool(forKey: "onboarded")
+        if !preview { start() }
+    }
+
+    var character: CNCharacter { CNCharacter.find(settings.characterId) }
+    var airPodsConnected: Bool { route?.isAirPods == true }
+
+    var status: Status {
+        if problem != nil { return .noEngine }
+        if !engineReady { return .loading }
+        if !hasAccess { return .noAccess }
+        if settings.paused { return .paused }
+        if speaking { return .speaking }
+        return airPodsConnected ? .ready : .noAirPods
+    }
+
+    private func start() {
+        route = AudioRoute.current()
+        monitor = AudioRouteMonitor { route in Task { @MainActor [weak self] in self?.routeChanged(route) } }
+        if settings.cloudEnabled { apiKey = Keychain.read(); hasKey = apiKey != nil }
+        Task {
+            do {
+                let engine = try await Task.detached(priority: .userInitiated) {
+                    let e = try EngineLocator.load()
+                    _ = try e.synthesize("Merhaba.")
+                    return e
+                }.value
+                let speaker = AirPodsSpeaker(engine: engine)
+                self.speaker = speaker
+                pipeline = Pipeline(settings: effective, composer: Composer(writer: writer), speaker: Tracker(inner: speaker, model: self)) { record in
+                    Task { @MainActor [weak self] in self?.add(record) }
+                }
+                engineReady = true
+                watch()
+            } catch { problem = "\(error)" }
+        }
+    }
+
+    private func watch() {
+        guard let pipeline else { return }
+        watcher = Task.detached(priority: .utility) { [weak self] in
+            await NotificationWatcher().run { event in
+                switch event {
+                case .access(let ok): await self?.setAccess(ok)
+                case .notifications(let n): await pipeline.ingest(n)
+                case .failure: await self?.setProblem("Bildirimler okunamıyor. macOS güncellemesi veritabanının biçimini değiştirmiş olabilir.")
+                }
+            }
+        }
+    }
+
+    private func setAccess(_ ok: Bool) { hasAccess = ok }
+    private func setProblem(_ s: String) { problem = s }
+    fileprivate func setSpeaking(_ on: Bool) { speaking = on }
+
+    private func routeChanged(_ new: AudioRoute?) {
+        route = new
+        if new?.isAirPods != true { Task { await speaker?.stop() } }
+    }
+
+    private var writer: AnthropicWriter? { settings.cloudEnabled ? apiKey.map { AnthropicWriter(key: $0) } : nil }
+    /// Uygulamanın kendi deneme bildirimi her zaman okunur.
+    private var effective: CNSettings { var s = settings; s.allowedApps.insert(Self.bundleId); return s }
+
+    private func settingsChanged() {
+        guard !isPreview else { return }
+        UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: "settings")
+        if settings.cloudEnabled, apiKey == nil { apiKey = Keychain.read(); hasKey = apiKey != nil }
+        if settings.paused { Task { await speaker?.stop() } }
+        let s = effective, w = writer
+        Task { await pipeline?.update(settings: s, writer: w) }
+    }
+
+    func saveKey(_ key: String) {
+        let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Keychain.write(k) else { return }
+        apiKey = k.isEmpty ? nil : k
+        hasKey = !k.isEmpty
+        settings.cloudEnabled = hasKey
+    }
+
+    private func add(_ r: ReadingRecord) {
+        guard r.metadata.spoken else { return }
+        history.insert(r, at: 0)
+        history = Array(history.filter { $0.date > Date().addingTimeInterval(-86400) }.prefix(10))
+    }
+
+    func preview(_ c: CNCharacter) {
+        let speed = settings.speed
+        Task { await speaker?.preview(c.sample, tone: .neseli, character: c, speed: speed) }
+    }
+    func replay(_ r: ReadingRecord) {
+        let speed = settings.speed
+        Task { await speaker?.preview(r.line.text, tone: r.line.tone, character: .find(r.line.character), speed: speed) }
+    }
+
+    func openFullDiskAccess() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+    }
+
+    func sendTestNotification() {
+        Task {
+            let center = UNUserNotificationCenter.current()
+            guard (try? await center.requestAuthorization(options: [.alert])) == true else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Elif"
+            content.body = "Akşam ne yapıyorsun?"
+            try? await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        }
+    }
+
+    var launchAtLogin: Bool {
+        get { !isPreview && SMAppService.mainApp.status == .enabled }
+        set { if newValue { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() } }
+    }
+}
+
+/// Okuma sürerken menü simgesini canlandırmak için araya giren ince katman.
+private struct Tracker: Speaker {
+    let inner: AirPodsSpeaker
+    weak var model: AppModel?
+    func isReady() async -> Bool { await inner.isReady() }
+    func speak(_ line: SpokenLine, character: CNCharacter, speed: Double) async -> Date? {
+        await model?.setSpeaking(true)
+        let r = await inner.speak(line, character: character, speed: speed)
+        await model?.setSpeaking(false)
+        return r
+    }
+}

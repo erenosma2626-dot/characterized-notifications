@@ -28,6 +28,15 @@ def key(text):
     return re.sub(r"[^a-zçğıöşü]", "", spoken.replace("â", "a"))
 
 
+NUMBERS = "sıfır bir iki üç dört beş altı yedi sekiz dokuz".split()
+
+
+def code_key(text):
+    """Kod cümlelerinde "4 8 2", "482" ve "dört, sekiz, iki" aynıdır: sadece rakam dizisine bak."""
+    words = re.findall(r"\d|[a-zçğıöşü]+", text.lower())
+    return "".join(str(NUMBERS.index(x)) if x in NUMBERS else x if x.isdigit() else "" for x in words)
+
+
 def distance(a, b):
     prev = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):
@@ -48,7 +57,7 @@ with tempfile.TemporaryDirectory() as tmp, open(out, "w", newline="", encoding="
         x = sf.read(wav, dtype="float32")[0]
         audio = x[: len(x) // 3 * 3].reshape(-1, 3).mean(1)  # 48 kHz -> 16 kHz
         heard = " ".join(s.text.strip() for s in model.transcribe(audio, language="tr", beam_size=5)[0])
-        a, b = key(r["text"]), key(heard)
+        a, b = (code_key if r["category"] == "kod" else key)(r["text"]), (code_key if r["category"] == "kod" else key)(heard)
         d = distance(a, b)
         errors, letters = errors + d, letters + len(a)
         w.writerow([r["id"], r["category"], f"{d/len(a):.3f}", r["text"], heard])
