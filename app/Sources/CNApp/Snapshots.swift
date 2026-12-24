@@ -9,7 +9,6 @@ import SwiftUI
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
-        icon(folder.appendingPathComponent("AppIcon.iconset"))
         for dark in [false, true] {
             let suffix = dark ? "koyu" : "acik"
             save(MenuView(model: sample()), "menu-\(suffix)", dark, folder)
@@ -29,27 +28,6 @@ import SwiftUI
             save(CharactersTab(model: sample()).frame(width: 560, height: 560), "ayar-karakterler-\(suffix)", dark, folder)
             save(RulesTab(model: sample()).frame(width: 560, height: 760), "ayar-kurallar-\(suffix)", dark, folder)
             save(CloudTab(model: sample()).frame(width: 560, height: 600), "ayar-gizlilik-\(suffix)", dark, folder)
-        }
-    }
-
-    private static func icon(_ folder: URL) {
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for size in [16, 32, 128, 256, 512] {
-            for scale in [1, 2] {
-                let px = CGFloat(size * scale)
-                let view = ZStack {
-                    RoundedRectangle(cornerRadius: px * 0.185, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(red: 1, green: 0.66, blue: 0.3), Color(red: 0.93, green: 0.38, blue: 0.27)], startPoint: .top, endPoint: .bottom))
-                        .padding(px * 0.1)
-                    Image(systemName: "ear.and.waveform").font(.system(size: px * 0.42, weight: .medium)).foregroundStyle(.white)
-                }
-                .frame(width: px, height: px)
-                let renderer = ImageRenderer(content: view)
-                renderer.scale = 1
-                guard let image = renderer.cgImage else { continue }
-                let name = "icon_\(size)x\(size)\(scale == 2 ? "@2x" : "").png"
-                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent(name))
-            }
         }
     }
 
